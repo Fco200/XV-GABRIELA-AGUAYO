@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis XV Años — Gabriela Aguayo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+  <main class="contenedor">
+
+    <!-- PASO 1: Formulario con pregunta filtro -->
+    <section id="vistaFormulario" class="card">
+      <p class="subtitulo">Mis XV Años</p>
+      <h1 class="nombre-xv">Gabriela Aguayo</h1>
+      <p class="intro-texto">
+        Confirma tu asistencia para recibir tu invitación digital y tu código QR de acceso.
+      </p>
+
+      <form id="formConfirmacion" novalidate>
+        <div class="campo">
+          <label id="labelFiltro" for="respuestaFiltro">Pregunta filtro</label>
+          <input type="text" id="respuestaFiltro" placeholder="Escribe tu respuesta" autocomplete="off" />
+        </div>
+
+        <div class="campo">
+          <label for="apellidoFamilia">Nombre / Apellido de la familia</label>
+          <input type="text" id="apellidoFamilia" placeholder="Ej. Aguayo Villa" autocomplete="off" />
+        </div>
+
+        <div class="campo">
+          <label for="pases">¿Cuántas personas asistirán?</label>
+          <select id="pases">
+            <option value="1">1 persona</option>
+            <option value="2" selected>2 personas</option>
+            <option value="3">3 personas</option>
+            <option value="4">4 personas</option>
+            <option value="5">5 personas</option>
+            <option value="6">6 personas</option>
+          </select>
+        </div>
+
+        <p id="mensajeError" class="error-msg oculto" aria-live="polite"></p>
+
+        <button type="button" id="btnConfirmar" class="btn">
+          Confirmar asistencia
+        </button>
+        <button type="button" id="btnDeclinar" class="btn btn-secundario">
+          No podré asistir
+        </button>
+      </form>
+    </section>
+
+    <!-- PASO 2: Invitación personalizada con QR (confirmado) -->
+    <section id="vistaInvitacion" class="oculto">
+      <div id="tarjetaDescargable" class="invitacion-tarjeta">
+        <div class="inv-marco-externo">
+          <div class="inv-marco-interno">
+            <div class="inv-esquina inv-esquina--tl" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#c5a059" stroke-width="1.2"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#c5a059" stroke-width="0.7" opacity="0.6"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.8"/>
+                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--tr" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#c5a059" stroke-width="1.2"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#c5a059" stroke-width="0.7" opacity="0.6"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.8"/>
+                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--bl" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#c5a059" stroke-width="1.2"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#c5a059" stroke-width="0.7" opacity="0.6"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.8"/>
+                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--br" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#c5a059" stroke-width="1.2"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#c5a059" stroke-width="0.7" opacity="0.6"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.8"/>
+                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.7"/>
+              </svg>
+            </div>
+
+            <p class="inv-kicker">Con mucha alegría te invitamos a celebrar</p>
+            <p class="inv-subtitulo">Mis XV Años</p>
+            <h2 class="inv-nombre">Gabriela Aguayo</h2>
+
+            <div class="inv-separador" aria-hidden="true">
+              <span class="inv-separador-linea"></span>
+              <span class="inv-separador-diamante"></span>
+              <span class="inv-separador-linea"></span>
+            </div>
+
+            <div class="inv-pase">
+              <span class="inv-pase-label">Pase reservado para</span>
+              <strong id="invFamilia" class="inv-pase-familia">Familia ...</strong>
+              <span id="invPases" class="inv-pase-cantidad">Válido para 0 personas</span>
+            </div>
+
+            <div class="inv-qr-marco">
+              <div id="qrCanvas" class="inv-qr-contenedor"></div>
+            </div>
+            <p class="inv-qr-nota">Presenta este QR en la entrada · Uso único</p>
+
+            <div class="inv-separador inv-separador--sm" aria-hidden="true">
+              <span class="inv-separador-linea"></span>
+              <span class="inv-separador-diamante"></span>
+              <span class="inv-separador-linea"></span>
+            </div>
+
+            <div class="inv-detalles">
+              <div class="inv-detalle">
+                <span class="inv-detalle-label">Fecha</span>
+                <span class="inv-detalle-valor">Viernes, 16 de enero de 2026</span>
+              </div>
+              <div class="inv-detalle">
+                <span class="inv-detalle-label">Hora</span>
+                <span class="inv-detalle-valor">Por confirmar</span>
+              </div>
+              <div class="inv-detalle">
+                <span class="inv-detalle-label">Lugar</span>
+                <span class="inv-detalle-valor">Por confirmar</span>
+              </div>
+              <div class="inv-detalle">
+                <span class="inv-detalle-label">Vestimenta</span>
+                <span class="inv-detalle-valor">No aplica</span>
+              </div>
+            </div>
+
+            <p class="inv-footer">Tu presencia hará este día inolvidable</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnDescargar" class="btn" style="margin-top:16px;">
+        Descargar invitación (PNG)
+      </button>
+      <p class="nota-descarga">Guarda tu invitación. Este enlace es de un solo uso.</p>
+    </section>
+
+    <!-- PASO 3: Respuesta registrada (declinado) -->
+    <section id="vistaDeclinado" class="card oculto">
+      <p class="subtitulo">Mis XV Años</p>
+      <h2 class="nombre-xv" style="font-size:2.2rem;">Gabriela Aguayo</h2>
+      <div class="mensaje-declinado">
+        <div class="mensaje-declinado-icono" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#c5a059" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+        </div>
+        <p class="mensaje-declinado-titulo">Gracias por avisarnos</p>
+        <p id="textoDeclinado" class="mensaje-declinado-texto">
+          Lamentamos que no puedas acompañarnos, gracias por avisar. Tu cariño siempre estará presente en este día tan especial.
+        </p>
+        <p class="mensaje-declinado-nota">Ya registraste tu respuesta. Este enlace era de un solo uso.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast / modal de avisos -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/invitacion.js"></script>
+</body>
+</html>
