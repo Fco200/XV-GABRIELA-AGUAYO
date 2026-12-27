@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#a8c7e7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="XV Admin" />
   <title>Panel Admin — XV Gabriela Aguayo</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
@@ -26,13 +30,36 @@
     .estado-ok { color: #145a32; font-weight: 600; }
     .estado-pend { color: #7d6608; font-weight: 600; }
     .estado-no { color: #8a3a32; font-weight: 600; }
+    .btn-install {
+      border: 1px solid #b9cee5;
+      background: #f4f8fc;
+      color: #5f7690;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: 'Montserrat', sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+    }
+    .btn-install:hover { background: #eaf2fa; }
+    @media (max-width: 640px) {
+      .wrap-admin { padding: 0; }
+      .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      th, td { padding: 8px 8px; font-size: 0.8rem; }
+      .controles .btn { width: 100% !important; }
+      .controles input { width: 100%; min-width: 0; }
+    }
   </style>
 </head>
 <body>
   <main class="wrap-admin">
     <div class="topbar">
       <a href="index.html">← Invitación</a>
-      <a href="escaner.html">Escáner en puerta →</a>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button id="btnInstalarApp" class="btn-install oculto" type="button">Instalar app</button>
+        <a href="escaner.html">Escáner en puerta →</a>
+      </div>
     </div>
 
     <h1 class="nombre-xv" style="font-size:2.1rem; text-align:center;">Panel — XV Gabriela Aguayo</h1>
@@ -60,7 +87,6 @@
             <th>Contacto</th>
             <th>Pases</th>
             <th>Estado</th>
-            <th>Nota</th>
             <th>QR</th>
             <th>Acciones</th>
           </tr>

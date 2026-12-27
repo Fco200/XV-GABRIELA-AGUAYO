@@ -3,6 +3,47 @@ const filtroTabla = document.getElementById('filtroTabla');
 const LIMITE = typeof LIMITE_INVITACIONES !== 'undefined' ? LIMITE_INVITACIONES : 100;
 let registros = [];
 
+// PWA install
+let deferredInstallPrompt = null;
+const btnInstalarApp = document.getElementById('btnInstalarApp');
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const esStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+function mostrarBotonInstalar() {
+  if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  mostrarBotonInstalar();
+});
+
+if (esIOS && !esStandalone) {
+  mostrarBotonInstalar();
+}
+
+if (btnInstalarApp) {
+  btnInstalarApp.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      btnInstalarApp.classList.add('oculto');
+      return;
+    }
+    if (esIOS) {
+      mostrarToast('En iPhone: en Safari toca Compartir (↑) y luego "Agregar a pantalla de inicio".', 'info');
+      return;
+    }
+    mostrarToast('Usa el menú del navegador: "Instalar app" o "Agregar a pantalla de inicio".', 'info');
+  });
+}
+window.addEventListener('appinstalled', () => {
+  if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
+  mostrarToast('Aplicación instalada.', 'ok');
+});
+
 function mostrarToast(mensaje, tipo = 'info') {
   const contenedor = document.getElementById('toastContainer');
   const toast = document.createElement('div');
@@ -35,6 +76,11 @@ function pedirConfirmacion({ titulo, texto, textoAceptar = 'Eliminar' }) {
   const btnCancelar = document.getElementById('confirmCancelar');
   const btnAceptar = document.getElementById('confirmAceptar');
 
+  // Fallback si el navegador no soporta <dialog>
+  if (!modal || typeof modal.showModal !== 'function') {
+    return Promise.resolve(window.confirm(`${titulo}\n\n${texto}`));
+  }
+
   tituloEl.textContent = titulo;
   textoEl.textContent = texto;
   btnAceptar.textContent = textoAceptar;
@@ -44,7 +90,7 @@ function pedirConfirmacion({ titulo, texto, textoAceptar = 'Eliminar' }) {
       btnCancelar.removeEventListener('click', onCancel);
       btnAceptar.removeEventListener('click', onOk);
       modal.removeEventListener('cancel', onCancel);
-      modal.close();
+      try { modal.close(); } catch (_) {}
       resolve(resultado);
     };
     const onCancel = (e) => { e.preventDefault?.(); limpiar(false); };
@@ -64,7 +110,7 @@ async function cargarPanel() {
     .order('creado_en', { ascending: false });
 
   if (error) {
-    cuerpoTabla.innerHTML = `<tr><td colspan="7">Error al cargar: ${escapeHtml(error.message)}</td></tr>`;
+    cuerpoTabla.innerHTML = `<tr><td colspan="6">Error al cargar: ${escapeHtml(error.message)}</td></tr>`;
     return;
   }
 
@@ -119,7 +165,7 @@ function renderTabla() {
   );
 
   if (!lista.length) {
-    cuerpoTabla.innerHTML = '<tr><td colspan="7">Sin registros.</td></tr>';
+    cuerpoTabla.innerHTML = '<tr><td colspan="6">Sin registros.</td></tr>';
     return;
   }
 
@@ -137,7 +183,6 @@ function renderTabla() {
       <td>${escapeHtml(r.nombre_contacto || '—')}</td>
       <td>${escapeHtml(r.pases_asignados ?? 0)}</td>
       <td class="${estadoClase}">${estadoTexto}</td>
-      <td>${escapeHtml(r.nota_excepcion || '-')}</td>
       <td>${qrBtn}</td>
       <td>
         <button class="btn" style="width:auto;padding:5px 10px;margin:0;font-size:0.74rem;background:linear-gradient(135deg,#b85c5c,#8b3a3a);box-shadow:none;" data-accion="eliminar" data-id="${escapeHtml(r.id)}" data-familia="${escapeHtml(r.apellido_familia || '')}">Eliminar</button>

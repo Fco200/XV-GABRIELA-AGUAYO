@@ -4,13 +4,10 @@ const vistaFormulario = document.getElementById('vistaFormulario');
 const vistaInvitacion = document.getElementById('vistaInvitacion');
 const vistaDeclinado = document.getElementById('vistaDeclinado');
 const form = document.getElementById('formConfirmacion');
-const labelFiltro = document.getElementById('labelFiltro');
 const mensajeError = document.getElementById('mensajeError');
 const btnConfirmar = document.getElementById('btnConfirmar');
 const btnDeclinar = document.getElementById('btnDeclinar');
 const btnDescargar = document.getElementById('btnDescargar');
-
-labelFiltro.textContent = PREGUNTA_FILTRO;
 
 /* -------------------- Utilidades -------------------- */
 function normalizarFamilia(str) {
@@ -114,36 +111,27 @@ function leerRespuestaLocal() {
 }
 
 function obtenerDatosFormulario() {
-  const respuesta = document.getElementById('respuestaFiltro').value.trim().toLowerCase();
   const apellido_familia = document.getElementById('apellidoFamilia').value.trim();
   const pases_asignados = parseInt(document.getElementById('pases').value, 10);
-  return { respuesta, apellido_familia, pases_asignados };
+  return { apellido_familia, pases_asignados };
 }
 
 function validarFormularioBase({ requierePases }) {
-  const { respuesta, apellido_familia, pases_asignados } = obtenerDatosFormulario();
+  const { apellido_familia, pases_asignados } = obtenerDatosFormulario();
 
-  if (!respuesta) {
-    mostrarError('Por favor responde la pregunta de confirmación.');
-    return null;
-  }
-  if (!respuesta.includes(RESPUESTA_FILTRO.toLowerCase())) {
-    mostrarError('La respuesta de la pregunta no es correcta. Intenta de nuevo.');
-    return null;
-  }
   if (!apellido_familia) {
-    mostrarError('Escribe el nombre o apellido de la familia.');
+    mostrarError('Escribe los apellidos de la familia.');
     return null;
   }
   if (apellido_familia.length < 2) {
-    mostrarError('El nombre de la familia es muy corto.');
+    mostrarError('El apellido de la familia es muy corto.');
     return null;
   }
   if (requierePases && (!Number.isFinite(pases_asignados) || pases_asignados < 1 || pases_asignados > 6)) {
     mostrarError('Selecciona un número de personas válido (1 a 6).');
     return null;
   }
-  return { respuesta, apellido_familia, pases_asignados };
+  return { apellido_familia, pases_asignados };
 }
 
 async function verificarDuplicado(apellidoFamilia) {

@@ -232,24 +232,45 @@ async function validarTokenQR(tokenTexto) {
 
 /* -------------------- PWA (instalación) -------------------- */
 let deferredInstallPrompt = null;
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const esStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+function mostrarBotonInstalar() {
+  if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  if (btnInstalarApp) btnInstalarApp.classList.remove('oculto');
+  mostrarBotonInstalar();
 });
 
+if (esIOS && !esStandalone) {
+  mostrarBotonInstalar();
+}
+
 async function instalarApp() {
-  if (!deferredInstallPrompt) {
-    mostrarToast('Si no aparece la instalación, usa la opción "Agregar a pantalla de inicio" de tu navegador.', 'info');
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (_) {}
+    deferredInstallPrompt = null;
+    if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
     return;
   }
-  deferredInstallPrompt.prompt();
-  try {
-    await deferredInstallPrompt.userChoice;
-  } catch (_) {}
-  deferredInstallPrompt = null;
-  if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
+
+  if (esIOS) {
+    mostrarModalScan({
+      tipo: 'warn',
+      estado: 'Instalar en iPhone',
+      titulo: 'Agregar a pantalla de inicio',
+      datos: [],
+      mensaje: 'En iPhone: abre esta página en Safari, toca el botón Compartir (cuadro con flecha hacia arriba) y luego selecciona "Agregar a pantalla de inicio".',
+      boton: 'Entendido'
+    });
+    return;
+  }
+
+  mostrarToast('Usa el menú de tu navegador y selecciona "Instalar app" o "Agregar a pantalla de inicio".', 'info');
 }
 
 if (btnInstalarApp) {

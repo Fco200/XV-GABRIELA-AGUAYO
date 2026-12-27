@@ -2,7 +2,7 @@ const SUPABASE_URL = 'https://obyrfspstgmgtuwhwwaf.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_-g8AETpjqXUwjiR6W23w7Q_hNEIWL67';
 
 // Palabra o respuesta filtro (puedes cambiarla)
-const PREGUNTA_FILTRO = '¿Cuál es el nombre de la festejada?';
+const PREGUNTA_FILTRO = '¿Cuál es la palabra clave de la invitación?';
 const RESPUESTA_FILTRO = 'gabriela';
 
 // Datos del evento (edita aquí)
