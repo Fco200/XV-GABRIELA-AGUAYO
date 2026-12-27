@@ -147,40 +147,86 @@ async function verificarDuplicado(apellidoFamilia) {
 }
 
 /* -------------------- QR & Render -------------------- */
+function esperarImagen(img, timeout = 2500) {
+  return new Promise((resolve) => {
+    if (!img) { resolve(false); return; }
+    if (img.complete && img.naturalWidth > 0) { resolve(true); return; }
+
+    let listo = false;
+    const terminar = (ok) => {
+      if (listo) return;
+      listo = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => terminar(img.complete && img.naturalWidth > 0), timeout);
+    img.onload = () => terminar(true);
+    img.onerror = () => terminar(false);
+
+    // Si ya tiene src pero el navegador no disparó evento
+    if (img.src && img.complete) terminar(img.naturalWidth > 0);
+  });
+}
+
+async function asegurarQRComoImagen(contenedor, tam = 150) {
+  const canvas = contenedor.querySelector('canvas');
+  let img = contenedor.querySelector('img');
+
+  // Si no hay canvas ni img, no hay nada que hacer
+  if (!canvas && !img) return null;
+
+  // Obtener dataURL confiable
+  let dataUrl = '';
+  if (canvas) {
+    try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+  }
+  if (!dataUrl && img && img.src && img.src.startsWith('data:image')) {
+    dataUrl = img.src;
+  }
+
+  // Si aún no hay dataURL, esperar un poco por qrcodejs
+  if (!dataUrl && canvas) {
+    await new Promise(r => setTimeout(r, 150));
+    try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+  }
+
+  if (!dataUrl) return img || null;
+
+  // Reemplazar contenido por UNA sola imagen (evita canvas+img duplicados)
+  contenedor.innerHTML = '';
+  img = document.createElement('img');
+  img.alt = 'Código QR de invitación';
+  img.src = dataUrl;
+  img.width = tam;
+  img.height = tam;
+  img.style.display = 'block';
+  img.style.width = tam + 'px';
+  img.style.height = tam + 'px';
+  img.setAttribute('draggable', 'false');
+  contenedor.appendChild(img);
+
+  await esperarImagen(img, 3000);
+
+  // decode() ayuda en móviles (iPhone/Safari)
+  if (img.decode) {
+    try { await img.decode(); } catch (_) {}
+  }
+
+  return img;
+}
+
 function esperarQR(contenedor, timeout = 2500) {
   return new Promise((resolve) => {
     const inicio = Date.now();
     const revisar = () => {
       const canvas = contenedor.querySelector('canvas');
       const img = contenedor.querySelector('img');
-      if (canvas && canvas.width > 0) {
-        if (img) {
-          if (!img.src || img.src.length < 50) {
-            try { img.src = canvas.toDataURL('image/png'); } catch (_) {}
-          }
-          if (img.complete && img.naturalWidth > 0) {
-            resolve(true);
-            return;
-          }
-          // Si la img existe pero no cargó aún, esperar su onload
-          if (img.src && img.src.length >= 50 && !img.complete) {
-            img.onload = () => resolve(true);
-            img.onerror = () => resolve(true);
-            return;
-          }
-        } else {
-          resolve(true);
-          return;
-        }
-      }
-      if (Date.now() - inicio >= timeout) {
-        // Último intento: forzar conversión
-        if (canvas && img && (!img.src || img.src.length < 50)) {
-          try { img.src = canvas.toDataURL('image/png'); } catch (_) {}
-        }
-        resolve(true);
-        return;
-      }
+      const listoCanvas = !!(canvas && canvas.width > 0);
+      const listoImg = !!(img && img.src && img.src.startsWith('data:image') && img.complete && img.naturalWidth > 0);
+      if (listoCanvas || listoImg) { resolve(true); return; }
+      if (Date.now() - inicio >= timeout) { resolve(false); return; }
       setTimeout(revisar, 60);
     };
     revisar();
@@ -209,19 +255,9 @@ async function mostrarInvitacionConQR(registro) {
     qrContenedor.innerHTML = `<p class="error-msg">No se pudo cargar el generador de QR.</p>`;
   }
 
-  // Asegurar que el QR quede como imagen lista para html2canvas
-  await esperarQR(qrContenedor);
-  const canvas = qrContenedor.querySelector('canvas');
-  const img = qrContenedor.querySelector('img');
-  if (canvas && img) {
-    try {
-      if (!img.src || img.src.length < 50) img.src = canvas.toDataURL('image/png');
-    } catch (_) {}
-    img.style.display = 'block';
-    img.style.width = '150px';
-    img.style.height = '150px';
-    canvas.style.display = 'none';
-  }
+  // Esperar render y convertir a una sola imagen estable (mejor para descarga en iPhone)
+  await esperarQR(qrContenedor, 2500);
+  await asegurarQRComoImagen(qrContenedor, 150);
 
   vistaFormulario.classList.add('oculto');
   vistaDeclinado.classList.add('oculto');
@@ -373,27 +409,21 @@ async function descargarInvitacion() {
   btn.textContent = 'Preparando descarga...';
 
   try {
+    // Asegurar que el QR exista y sea una sola imagen dataURL (clave para iPhone)
     await esperarQR(qrContenedor, 3000);
+    await asegurarQRComoImagen(qrContenedor, 150);
 
-    // Asegurar que el QR sea una imagen dataURL lista para capturar
-    const canvasQR = qrContenedor.querySelector('canvas');
+    // Esperar a que la imagen final esté decodificada
     const imgQR = qrContenedor.querySelector('img');
-    if (canvasQR && imgQR) {
-      if (!imgQR.src || imgQR.src.length < 50) {
-        imgQR.src = canvasQR.toDataURL('image/png');
+    if (imgQR) {
+      await esperarImagen(imgQR, 3000);
+      if (imgQR.decode) {
+        try { await imgQR.decode(); } catch (_) {}
       }
-      // Esperar a que la imagen cargue
-      if (!imgQR.complete) {
-        await new Promise((res) => { imgQR.onload = res; imgQR.onerror = res; });
-      }
-      canvasQR.style.display = 'none';
-      imgQR.style.display = 'block';
-      imgQR.style.width = '150px';
-      imgQR.style.height = '150px';
     }
 
     // Pequeña pausa para que el navegador asiente el layout
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 200));
 
     const captura = await html2canvas(tarjeta, {
       scale: 3,
@@ -402,13 +432,21 @@ async function descargarInvitacion() {
       allowTaint: true,
       logging: false,
       onclone: (docClonado) => {
-        // Asegurar que el canvas QR no se duplique en el clon
         const cont = docClonado.getElementById('qrCanvas');
         if (cont) {
-          const c = cont.querySelector('canvas');
-          const i = cont.querySelector('img');
-          if (c) c.style.display = 'none';
-          if (i) { i.style.display = 'block'; i.style.width = '150px'; i.style.height = '150px'; }
+          // Dejar solo una imagen QR visible en el clon
+          const imgs = cont.querySelectorAll('img');
+          const canvases = cont.querySelectorAll('canvas');
+          canvases.forEach(c => c.remove());
+          imgs.forEach((img, idx) => {
+            if (idx === 0) {
+              img.style.display = 'block';
+              img.style.width = '150px';
+              img.style.height = '150px';
+            } else {
+              img.remove();
+            }
+          });
         }
       }
     });
