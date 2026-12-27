@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dcebfa"/>
+      <stop offset="100%" stop-color="#a8c7e7"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e3c97a"/>
+      <stop offset="100%" stop-color="#9c7a38"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#fcfaf7"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#bg)" stroke-width="10"/>
+  <rect x="52" y="52" width="408" height="408" rx="58" fill="none" stroke="#c5a059" stroke-width="4" opacity="0.7"/>
+  <text x="256" y="205" font-family="Georgia, 'Times New Roman', serif" font-size="72" fill="#7f97b3" text-anchor="middle" letter-spacing="8">MIS XV</text>
+  <text x="256" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="118" fill="#7a5d2f" text-anchor="middle">G</text>
+  <text x="256" y="365" font-family="Georgia, 'Times New Roman', serif" font-size="44" fill="#6f86a0" text-anchor="middle" letter-spacing="6">GABRIELA</text>
+  <path d="M256 118 L264 102 L272 118 L288 122 L276 134 L280 150 L256 140 L232 150 L236 134 L224 122 Z" fill="url(#gold)" opacity="0.9"/>
+</svg>

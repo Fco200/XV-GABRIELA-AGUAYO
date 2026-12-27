@@ -1,0 +1,19 @@
+{
+  "name": "XV Años — Gabriela Aguayo",
+  "short_name": "XV Gabriela",
+  "description": "Invitación y control de acceso para los XV años de Gabriela Aguayo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fcfaf7",
+  "theme_color": "#a8c7e7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

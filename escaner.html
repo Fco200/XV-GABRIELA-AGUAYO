@@ -3,16 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#a8c7e7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="XV Gabriela" />
   <title>Escáner en Puerta — XV Gabriela Aguayo</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { align-items: flex-start; }
     .wrap-amplio { width: 100%; max-width: 620px; margin: 0 auto; }
-    .topbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .topbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
     .topbar a { color: var(--dorado-oscuro); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
     .topbar a:hover { text-decoration: underline; }
+    .topbar-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-install {
+      border: 1px solid #b9cee5;
+      background: #f4f8fc;
+      color: #5f7690;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: 'Montserrat', sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+    }
+    .btn-install:hover { background: #eaf2fa; }
     .scanner-acciones { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .scanner-acciones .btn { margin-top: 0; flex: 1; min-width: 140px; }
     #lector {
@@ -214,7 +236,10 @@
   <main class="wrap-amplio">
     <div class="topbar">
       <a href="index.html">← Invitación</a>
-      <a href="admin.html">Panel Admin →</a>
+      <div class="topbar-acciones">
+        <button id="btnInstalarApp" class="btn-install oculto" type="button" title="Instalar app">Instalar app</button>
+        <a href="admin.html">Panel Admin →</a>
+      </div>
     </div>
 
     <section class="card">
@@ -273,6 +298,20 @@
         <button id="manualModalCancelar" type="button" class="btn btn-secundario">Cancelar</button>
         <button id="manualModalConfirmar" type="button" class="btn">Autorizar ingreso</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal para ver QR del invitado -->
+  <div id="qrModalOverlay" class="manual-modal-overlay" aria-hidden="true">
+    <div class="manual-modal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitulo" style="text-align:center;">
+      <p class="subtitulo" style="margin-bottom:4px;">Invitación registrada</p>
+      <h3 id="qrModalTitulo" class="manual-modal-titulo" style="margin-bottom:4px;">Familia</h3>
+      <p id="qrModalSub" class="manual-modal-texto" style="margin-bottom:10px;"></p>
+      <div style="display:flex; justify-content:center; margin:10px auto 8px;">
+        <div id="qrModalCanvas" style="padding:10px; background:#fff; border:1px solid #c5a059; box-shadow:0 0 0 4px #fcfaf7, 0 0 0 5px rgba(168,199,231,0.65);"></div>
+      </div>
+      <p id="qrModalToken" style="font-size:0.68rem; color:#7a6a62; word-break:break-all; line-height:1.5; margin:8px 0 0;"></p>
+      <button id="qrModalCerrar" type="button" class="btn" style="margin-top:14px; max-width:220px;">Cerrar</button>
     </div>
   </div>
 

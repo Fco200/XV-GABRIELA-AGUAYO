@@ -388,7 +388,7 @@ async function descargarInvitacion() {
 
     const captura = await html2canvas(tarjeta, {
       scale: 3,
-      backgroundColor: '#fcf8f5',
+      backgroundColor: '#fcfaf7',
       useCORS: true,
       allowTaint: true,
       logging: false,
@@ -420,6 +420,13 @@ async function descargarInvitacion() {
 }
 
 /* -------------------- Inicialización -------------------- */
+function aplicarDatosEvento() {
+  const horaEl = document.getElementById('invHora');
+  const lugarEl = document.getElementById('invLugar');
+  if (horaEl && typeof EVENTO_HORA !== 'undefined') horaEl.textContent = EVENTO_HORA;
+  if (lugarEl && typeof EVENTO_LUGAR !== 'undefined') lugarEl.textContent = EVENTO_LUGAR;
+}
+
 async function restaurarEstado() {
   const guardado = leerRespuestaLocal();
   if (!guardado || !guardado.respondido) return;
@@ -445,4 +452,5 @@ btnDescargar.addEventListener('click', descargarInvitacion);
 // Evitar submit por Enter (usamos botones explícitos)
 form.addEventListener('submit', (e) => e.preventDefault());
 
+aplicarDatosEvento();
 restaurarEstado();

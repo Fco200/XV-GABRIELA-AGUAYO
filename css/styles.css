@@ -37,10 +37,10 @@ body {
 /* ---------------- Tarjeta base (form / secciones) ---------------- */
 .card {
   background: #ffffff;
-  border: 1px solid var(--dorado);
+  border: 1px solid #b9cee5;
   border-radius: 16px;
   padding: 32px 24px;
-  box-shadow: 0 12px 35px var(--sombra);
+  box-shadow: 0 12px 35px rgba(111, 148, 184, 0.14);
   text-align: center;
   position: relative;
 }
@@ -183,36 +183,106 @@ h1, .titulo-xv {
 
 /* ---------------- Invitación lujo (tarjeta descargable) ---------------- */
 .invitacion-tarjeta {
-  background: #fcf8f5;
+  background: #fcfaf7;
   padding: 10px;
   border-radius: 6px;
   box-shadow: 0 16px 45px rgba(90, 70, 50, 0.14);
 }
 
 .inv-marco-externo {
-  border: 1.5px solid #c5a059;
+  border: 1.5px solid #a8c7e7;
   padding: 6px;
-  background: linear-gradient(180deg, #fdfaf6 0%, #fbf6f1 100%);
+  background: linear-gradient(180deg, #fcfaf7 0%, #f6f8fb 100%);
   position: relative;
 }
 
 .inv-marco-interno {
-  border: 1px solid rgba(197, 160, 89, 0.55);
-  padding: 34px 26px 28px;
+  border: 1px solid rgba(168, 199, 231, 0.85);
+  padding: 30px 24px 24px;
   position: relative;
+  /* Capa superior: velo crema para legibilidad. Capa inferior: imagen local (si existe) + fallback. */
   background:
-    radial-gradient(ellipse at top, rgba(255,255,255,0.75), rgba(252,248,245,0.0) 60%),
-    linear-gradient(180deg, #fdfaf6 0%, #f9f2ec 100%);
+    linear-gradient(180deg, rgba(252, 250, 247, 0.90) 0%, rgba(248, 245, 241, 0.92) 45%, rgba(252, 250, 247, 0.93) 100%),
+    url('../assets/invitacion-bg.png'),
+    radial-gradient(ellipse at top, #ffffff 0%, #fcfaf7 55%, #f3f7fb 100%);
+  background-size: auto, cover, auto;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
   overflow: hidden;
 }
+
+/* Decoración de fondo (fallback floral + mariposas + destellos) */
+.inv-fondo-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.inv-fondo-floral {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 180px 140px at -10px -10px, rgba(220, 235, 250, 0.95) 0%, rgba(220,235,250,0.0) 70%),
+    radial-gradient(ellipse 160px 120px at calc(100% + 10px) calc(100% + 10px), rgba(207, 227, 245, 0.9) 0%, rgba(207,227,245,0.0) 72%),
+    radial-gradient(ellipse 120px 120px at 85% 15%, rgba(232, 212, 139, 0.18) 0%, rgba(232,212,139,0.0) 70%),
+    radial-gradient(ellipse 100px 100px at 15% 85%, rgba(232, 212, 139, 0.14) 0%, rgba(232,212,139,0.0) 70%);
+}
+.inv-fondo-floral::before,
+.inv-fondo-floral::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 1px solid rgba(168, 199, 231, 0.28);
+}
+.inv-fondo-floral::before { top: -60px; left: -40px; }
+.inv-fondo-floral::after { bottom: -50px; right: -40px; }
+
+.inv-mariposa {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  opacity: 0.75;
+  filter: drop-shadow(0 2px 2px rgba(111, 148, 184, 0.15));
+}
+.inv-mariposa--tl { top: 78px; left: 18px; transform: rotate(-18deg); }
+.inv-mariposa--br { bottom: 120px; right: 18px; transform: rotate(20deg) scale(0.9); }
+
+.inv-destello {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #e6cf86;
+  border-radius: 50%;
+  opacity: 0.85;
+  box-shadow: 0 0 0 2px rgba(230, 207, 134, 0.15);
+}
+.inv-destello::before,
+.inv-destello::after {
+  content: "";
+  position: absolute;
+  background: #e6cf86;
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.inv-destello::before { width: 10px; height: 1px; left: -3px; top: 1.5px; }
+.inv-destello::after { width: 1px; height: 10px; left: 1.5px; top: -3px; }
+.inv-destello--1 { top: 96px; right: 56px; transform: scale(0.9); }
+.inv-destello--2 { top: 210px; left: 34px; transform: scale(0.7); }
+.inv-destello--3 { top: 48%; right: 28px; transform: scale(0.6); opacity: 0.7; }
+.inv-destello--4 { bottom: 210px; left: 46px; transform: scale(0.8); }
+.inv-destello--5 { top: 38%; left: 26px; transform: scale(0.55); opacity: 0.65; }
+.inv-destello--6 { bottom: 170px; right: 52px; transform: scale(0.65); opacity: 0.7; }
 
 /* Esquinas decorativas */
 .inv-esquina {
   position: absolute;
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   pointer-events: none;
   opacity: 0.95;
+  z-index: 2;
 }
 .inv-esquina svg { width: 100%; height: 100%; display: block; }
 .inv-esquina--tl { top: 6px; left: 6px; }
@@ -220,13 +290,24 @@ h1, .titulo-xv {
 .inv-esquina--bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
 .inv-esquina--br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
 
+.inv-contenido {
+  position: relative;
+  z-index: 2;
+}
+
+.inv-corona {
+  width: 118px;
+  margin: 0 auto 2px;
+}
+.inv-corona svg { width: 100%; height: auto; display: block; }
+
 .inv-kicker {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 2.4px;
   text-transform: uppercase;
-  color: #8a6a3f;
-  margin-bottom: 10px;
-  margin-top: 8px;
+  color: #6f7f90;
+  margin-bottom: 8px;
+  margin-top: 2px;
   font-weight: 500;
 }
 
@@ -235,19 +316,20 @@ h1, .titulo-xv {
   font-size: 0.82rem;
   letter-spacing: 5px;
   text-transform: uppercase;
-  color: #9c7a38;
+  color: #7f97b3;
   margin-bottom: 6px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .inv-nombre {
   font-family: 'Cormorant Garamond', serif;
-  font-size: 3.1rem;
+  font-size: 3.2rem;
   line-height: 0.95;
   font-weight: 600;
-  color: #3a2f2c;
+  color: #3f4f61;
   margin: 8px 0 10px;
   letter-spacing: 0.5px;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.6);
 }
 
 .inv-separador {
@@ -262,14 +344,14 @@ h1, .titulo-xv {
 .inv-separador-linea {
   flex: 1;
   height: 1px;
-  background: linear-gradient(to right, transparent, #c5a059, transparent);
+  background: linear-gradient(to right, transparent, #a8c7e7 30%, #c5a059 50%, #a8c7e7 70%, transparent);
 }
 .inv-separador-diamante {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border: 1px solid #c5a059;
   transform: rotate(45deg);
-  background: #fdfaf6;
+  background: #fcfaf7;
   flex-shrink: 0;
 }
 
@@ -277,25 +359,26 @@ h1, .titulo-xv {
 .inv-pase {
   margin: 10px auto 16px;
   padding: 12px 16px;
-  background: linear-gradient(180deg, #f6ece9 0%, #f3e4e1 100%);
-  border: 1px solid rgba(197, 160, 89, 0.35);
+  background: linear-gradient(180deg, rgba(236, 244, 251, 0.92) 0%, rgba(220, 235, 250, 0.88) 100%);
+  border: 1px solid rgba(168, 199, 231, 0.75);
   border-radius: 4px;
   max-width: 320px;
+  box-shadow: 0 2px 8px rgba(111, 148, 184, 0.08);
 }
 .inv-pase-label {
   display: block;
   font-size: 0.62rem;
   letter-spacing: 2.2px;
   text-transform: uppercase;
-  color: #7a5e46;
+  color: #6f86a0;
   margin-bottom: 4px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .inv-pase-familia {
   display: block;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.85rem;
-  color: #8f6c32;
+  font-size: 1.9rem;
+  color: #7a5d2f;
   line-height: 1.15;
   font-weight: 600;
   margin-bottom: 4px;
@@ -304,7 +387,7 @@ h1, .titulo-xv {
 .inv-pase-cantidad {
   display: block;
   font-size: 0.78rem;
-  color: #5a4e49;
+  color: #55687d;
   letter-spacing: 0.5px;
   font-weight: 500;
 }
@@ -317,8 +400,8 @@ h1, .titulo-xv {
   background: #ffffff;
   border: 1px solid #c5a059;
   box-shadow:
-    0 0 0 4px #fff,
-    0 0 0 5px rgba(197, 160, 89, 0.35);
+    0 0 0 4px #fcfaf7,
+    0 0 0 5px rgba(168, 199, 231, 0.75);
 }
 .inv-qr-contenedor {
   width: 190px;
@@ -338,21 +421,21 @@ h1, .titulo-xv {
   font-size: 0.64rem;
   letter-spacing: 1.4px;
   text-transform: uppercase;
-  color: #7a6a62;
+  color: #6f7f90;
   margin-top: 10px;
   margin-bottom: 4px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Detalles evento */
 .inv-detalles {
-  margin: 6px auto 10px;
+  margin: 6px auto 8px;
   max-width: 320px;
   text-align: center;
 }
 .inv-detalle {
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(197, 160, 89, 0.18);
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(168, 199, 231, 0.35);
 }
 .inv-detalle:last-child {
   border-bottom: none;
@@ -362,25 +445,38 @@ h1, .titulo-xv {
   font-size: 0.58rem;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #9c7a38;
+  color: #7f97b3;
   margin-bottom: 2px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .inv-detalle-valor {
   display: block;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.15rem;
-  color: #3d3330;
+  font-size: 1.2rem;
+  color: #3f4f61;
   line-height: 1.25;
   font-weight: 500;
 }
 
+/* Silueta quinceañera */
+.inv-silueta-wrap {
+  margin: 4px auto 0;
+  width: min(170px, 52%);
+  position: relative;
+}
+.inv-silueta {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(111, 148, 184, 0.18));
+}
+
 .inv-footer {
-  margin-top: 14px;
+  margin-top: 8px;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-style: italic;
-  color: #8a7462;
+  color: #7a6a52;
   letter-spacing: 0.3px;
 }
 
@@ -561,10 +657,15 @@ h1, .titulo-xv {
 @media (max-width: 480px) {
   body { padding: 16px 10px; align-items: flex-start; }
   .card { padding: 28px 18px; }
-  .inv-marco-interno { padding: 28px 16px 22px; }
-  .inv-nombre { font-size: 2.6rem; }
+  .inv-marco-interno { padding: 24px 14px 20px; }
+  .inv-nombre { font-size: 2.7rem; }
   .inv-pase-familia { font-size: 1.65rem; }
-  .inv-esquina { width: 52px; height: 52px; }
+  .inv-esquina { width: 54px; height: 54px; }
+  .inv-corona { width: 100px; }
+  .inv-mariposa { width: 44px; height: 44px; }
+  .inv-mariposa--tl { top: 72px; left: 8px; }
+  .inv-mariposa--br { bottom: 100px; right: 8px; }
+  .inv-silueta-wrap { width: min(150px, 56%); }
   .inv-qr-marco { padding: 10px; }
   .inv-qr-contenedor,
   .inv-qr-contenedor img,
