@@ -38,16 +38,18 @@
     <h1 class="nombre-xv" style="font-size:2.1rem; text-align:center;">Panel — XV Gabriela Aguayo</h1>
 
     <section class="metricas">
-      <div class="metrica"><span>Familias</span><strong id="mFamilias">0</strong></div>
+      <div class="metrica"><span>Familias confirmadas</span><strong id="mFamilias">0</strong></div>
       <div class="metrica"><span>Personas totales</span><strong id="mPersonas">0</strong></div>
       <div class="metrica"><span>Ya ingresaron</span><strong id="mIngresados">0</strong></div>
       <div class="metrica"><span>Pendientes</span><strong id="mPendientes">0</strong></div>
+      <div class="metrica"><span>Cupo de invitaciones</span><strong id="mCupo">0/100</strong><small id="mCupoNota" style="display:block;margin-top:4px;font-size:0.72rem;color:#8a6a62;">Máximo 100 familias confirmadas</small></div>
     </section>
 
     <div class="controles">
       <input type="text" id="filtroTabla" placeholder="Buscar familia o contacto..." />
       <button id="btnRefrescar" class="btn btn-secundario" style="width:auto;margin:0;padding:10px 16px;">Actualizar</button>
       <button id="btnCsv" class="btn" style="width:auto;margin:0;padding:10px 16px;">Exportar CSV</button>
+      <button id="btnEliminarTodos" class="btn" style="width:auto;margin:0;padding:10px 16px;background:linear-gradient(135deg,#b85c5c,#8b3a3a);box-shadow:none;">Eliminar todos</button>
     </div>
 
     <div class="tabla-wrap">
@@ -60,6 +62,7 @@
             <th>Estado</th>
             <th>Nota</th>
             <th>QR</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody id="cuerpoTabla"></tbody>
@@ -72,6 +75,17 @@
       <p id="modalToken" style="font-size:0.75rem;color:#666;word-break:break-all;"></p>
       <button class="btn" onclick="document.getElementById('modalQr').close()">Cerrar</button>
     </dialog>
+
+    <dialog id="modalConfirm" style="border:1px solid #d9c8b8;border-radius:14px;padding:24px;max-width:420px;width:92%;margin:auto;">
+      <h3 id="confirmTitulo" class="titulo-xv" style="font-size:1.6rem; text-align:center;">Confirmar</h3>
+      <p id="confirmTexto" style="font-size:0.88rem;color:#5f534e;line-height:1.7;margin:10px 0 16px;text-align:center;"></p>
+      <div style="display:flex;gap:10px;">
+        <button id="confirmCancelar" class="btn btn-secundario" style="margin:0;">Cancelar</button>
+        <button id="confirmAceptar" class="btn" style="margin:0;background:linear-gradient(135deg,#b85c5c,#8b3a3a);">Eliminar</button>
+      </div>
+    </dialog>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   </main>
 
   <script src="js/config.js"></script>

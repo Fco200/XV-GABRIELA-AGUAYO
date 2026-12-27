@@ -6,8 +6,13 @@ const PREGUNTA_FILTRO = '¿Cuál es el nombre de la festejada?';
 const RESPUESTA_FILTRO = 'gabriela';
 
 // Datos del evento (edita aquí)
-const EVENTO_HORA = 'Por confirmar';
-const EVENTO_LUGAR = 'Por confirmar';
+const EVENTO_HORA = '9:00 PM';
+const EVENTO_LUGAR = 'Salón Eventos Mayer';
+const EVENTO_DIRECCION = 'Ave. Campeche casi esquina con Guadalupe Victoria #166, Col. San Benito, Hermosillo, Sonora';
+const EVENTO_FECHA_ISO = '2027-01-16T21:00:00-07:00'; // 16 enero 2027, 9:00 PM (Hermosillo, UTC-7)
+
+// Cupo máximo de familias confirmadas
+const LIMITE_INVITACIONES = 100;
 
 // Cliente Supabase (cargado desde CDN en los HTML)
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

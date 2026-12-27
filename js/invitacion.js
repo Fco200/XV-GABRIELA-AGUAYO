@@ -211,8 +211,8 @@ async function mostrarInvitacionConQR(registro) {
   if (typeof QRCode === 'function') {
     new QRCode(qrContenedor, {
       text: registro.token_qr,
-      width: 190,
-      height: 190,
+      width: 150,
+      height: 150,
       colorDark: '#2c2320',
       colorLight: '#ffffff',
       correctLevel: QRCode.CorrectLevel.H
@@ -230,14 +230,15 @@ async function mostrarInvitacionConQR(registro) {
       if (!img.src || img.src.length < 50) img.src = canvas.toDataURL('image/png');
     } catch (_) {}
     img.style.display = 'block';
-    img.style.width = '190px';
-    img.style.height = '190px';
+    img.style.width = '150px';
+    img.style.height = '150px';
     canvas.style.display = 'none';
   }
 
   vistaFormulario.classList.add('oculto');
   vistaDeclinado.classList.add('oculto');
   vistaInvitacion.classList.remove('oculto');
+  iniciarContador();
 }
 
 function mostrarDeclinado(apellido) {
@@ -251,6 +252,14 @@ function mostrarDeclinado(apellido) {
 }
 
 /* -------------------- Flujos -------------------- */
+async function obtenerTotalConfirmados() {
+  const { data, error } = await supabaseClient
+    .from('invitados')
+    .select('id, estado');
+  if (error) throw error;
+  return (data || []).filter(r => (r.estado || 'confirmado') !== 'declinado').length;
+}
+
 async function confirmarAsistencia() {
   limpiarError();
   const datos = validarFormularioBase({ requierePases: true });
@@ -258,6 +267,18 @@ async function confirmarAsistencia() {
 
   setBotonesCargando(true, 'Confirmando...');
   try {
+    const limite = typeof LIMITE_INVITACIONES !== 'undefined' ? LIMITE_INVITACIONES : 100;
+    const totalConfirmados = await obtenerTotalConfirmados();
+    if (totalConfirmados >= limite) {
+      mostrarModalAviso({
+        titulo: 'Cupo completo',
+        mensaje: `Ya se alcanzó el límite de ${limite} invitaciones confirmadas. Por favor contacta a los organizadores.`,
+        tipo: 'warn',
+        boton: 'Entendido'
+      });
+      return;
+    }
+
     const existente = await verificarDuplicado(datos.apellido_familia);
     if (existente) {
       mostrarModalAviso({
@@ -379,8 +400,8 @@ async function descargarInvitacion() {
       }
       canvasQR.style.display = 'none';
       imgQR.style.display = 'block';
-      imgQR.style.width = '190px';
-      imgQR.style.height = '190px';
+      imgQR.style.width = '150px';
+      imgQR.style.height = '150px';
     }
 
     // Pequeña pausa para que el navegador asiente el layout
@@ -399,14 +420,14 @@ async function descargarInvitacion() {
           const c = cont.querySelector('canvas');
           const i = cont.querySelector('img');
           if (c) c.style.display = 'none';
-          if (i) { i.style.display = 'block'; i.style.width = '190px'; i.style.height = '190px'; }
+          if (i) { i.style.display = 'block'; i.style.width = '150px'; i.style.height = '150px'; }
         }
       }
     });
 
     const link = document.createElement('a');
     const familia = (document.getElementById('invFamilia').textContent || 'Familia').trim().replace(/\s+/g, '_');
-    link.download = `Invitacion_XV_Gabriela_${familia}.png`;
+    link.download = `Invitacion_XV_${familia}.png`;
     link.href = captura.toDataURL('image/png');
     link.click();
     mostrarToast('Invitación descargada correctamente.', 'ok');
@@ -419,12 +440,67 @@ async function descargarInvitacion() {
   }
 }
 
+/* -------------------- Cuenta regresiva -------------------- */
+let contadorInterval = null;
+
+function obtenerFechaEvento() {
+  if (typeof EVENTO_FECHA_ISO !== 'undefined' && EVENTO_FECHA_ISO) {
+    const d = new Date(EVENTO_FECHA_ISO);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  // Fallback: 16 enero 2027 21:00:00 hora local
+  return new Date(2027, 0, 16, 21, 0, 0);
+}
+
+function actualizarContador() {
+  const fechaEvento = obtenerFechaEvento();
+  const ahora = new Date();
+  let diff = fechaEvento - ahora;
+
+  const diasEl = document.getElementById('countDias');
+  const horasEl = document.getElementById('countHoras');
+  const minEl = document.getElementById('countMinutos');
+  const segEl = document.getElementById('countSegundos');
+  const msgEl = document.getElementById('contadorMensaje');
+  if (!diasEl || !horasEl || !minEl || !segEl) return;
+
+  if (diff <= 0) {
+    diasEl.textContent = '0';
+    horasEl.textContent = '00';
+    minEl.textContent = '00';
+    segEl.textContent = '00';
+    if (msgEl) msgEl.classList.remove('oculto');
+    if (contadorInterval) { clearInterval(contadorInterval); contadorInterval = null; }
+    return;
+  }
+
+  const totalSeg = Math.floor(diff / 1000);
+  const dias = Math.floor(totalSeg / 86400);
+  const horas = Math.floor((totalSeg % 86400) / 3600);
+  const minutos = Math.floor((totalSeg % 3600) / 60);
+  const segundos = totalSeg % 60;
+
+  diasEl.textContent = String(dias);
+  horasEl.textContent = String(horas).padStart(2, '0');
+  minEl.textContent = String(minutos).padStart(2, '0');
+  segEl.textContent = String(segundos).padStart(2, '0');
+  if (msgEl) msgEl.classList.add('oculto');
+}
+
+function iniciarContador() {
+  actualizarContador();
+  if (contadorInterval) clearInterval(contadorInterval);
+  contadorInterval = setInterval(actualizarContador, 1000);
+}
+
 /* -------------------- Inicialización -------------------- */
 function aplicarDatosEvento() {
   const horaEl = document.getElementById('invHora');
   const lugarEl = document.getElementById('invLugar');
+  const dirEl = document.getElementById('invDireccion');
   if (horaEl && typeof EVENTO_HORA !== 'undefined') horaEl.textContent = EVENTO_HORA;
   if (lugarEl && typeof EVENTO_LUGAR !== 'undefined') lugarEl.textContent = EVENTO_LUGAR;
+  if (dirEl && typeof EVENTO_DIRECCION !== 'undefined') dirEl.textContent = EVENTO_DIRECCION;
 }
 
 async function restaurarEstado() {

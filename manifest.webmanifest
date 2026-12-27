@@ -1,7 +1,7 @@
 {
-  "name": "XV Años — Gabriela Aguayo",
-  "short_name": "XV Gabriela",
-  "description": "Invitación y control de acceso para los XV años de Gabriela Aguayo.",
+  "name": "Mis XV Años — Invitación",
+  "short_name": "Mis XV",
+  "description": "Invitación y control de acceso para XV años.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

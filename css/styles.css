@@ -198,7 +198,7 @@ h1, .titulo-xv {
 
 .inv-marco-interno {
   border: 1px solid rgba(168, 199, 231, 0.85);
-  padding: 30px 24px 24px;
+  padding: 20px 18px 16px;
   position: relative;
   /* Capa superior: velo crema para legibilidad. Capa inferior: imagen local (si existe) + fallback. */
   background:
@@ -295,52 +295,61 @@ h1, .titulo-xv {
   z-index: 2;
 }
 
+.inv-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.inv-hero-top { flex: 1; min-width: 0; text-align: left; padding-left: 6px; }
 .inv-corona {
-  width: 118px;
-  margin: 0 auto 2px;
+  width: 92px;
+  margin: 0 0 2px 0;
 }
 .inv-corona svg { width: 100%; height: auto; display: block; }
 
 .inv-kicker {
-  font-size: 0.66rem;
-  letter-spacing: 2.4px;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
   text-transform: uppercase;
   color: #6f7f90;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   margin-top: 2px;
   font-weight: 500;
 }
 
 .inv-subtitulo {
   font-family: 'Montserrat', sans-serif;
-  font-size: 0.82rem;
-  letter-spacing: 5px;
+  font-size: 0.72rem;
+  letter-spacing: 4px;
   text-transform: uppercase;
   color: #7f97b3;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   font-weight: 600;
 }
 
 .inv-nombre {
   font-family: 'Cormorant Garamond', serif;
-  font-size: 3.2rem;
-  line-height: 0.95;
+  font-size: 2.7rem;
+  line-height: 0.92;
   font-weight: 600;
   color: #3f4f61;
-  margin: 8px 0 10px;
-  letter-spacing: 0.5px;
+  margin: 4px 0 0;
+  letter-spacing: 0.3px;
   text-shadow: 0 1px 0 rgba(255,255,255,0.6);
 }
+.inv-nombre span { color: #7a5d2f; font-size: 2.45rem; }
 
 .inv-separador {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin: 14px auto;
+  margin: 8px auto;
   width: min(280px, 85%);
 }
-.inv-separador--sm { margin: 12px auto 14px; width: min(220px, 70%); }
+.inv-separador--sm { margin: 8px auto 10px; width: min(220px, 70%); }
 .inv-separador-linea {
   flex: 1;
   height: 1px;
@@ -357,8 +366,8 @@ h1, .titulo-xv {
 
 /* Bloque pase */
 .inv-pase {
-  margin: 10px auto 16px;
-  padding: 12px 16px;
+  margin: 6px auto 10px;
+  padding: 10px 14px;
   background: linear-gradient(180deg, rgba(236, 244, 251, 0.92) 0%, rgba(220, 235, 250, 0.88) 100%);
   border: 1px solid rgba(168, 199, 231, 0.75);
   border-radius: 4px;
@@ -367,45 +376,56 @@ h1, .titulo-xv {
 }
 .inv-pase-label {
   display: block;
-  font-size: 0.62rem;
-  letter-spacing: 2.2px;
+  font-size: 0.58rem;
+  letter-spacing: 2px;
   text-transform: uppercase;
   color: #6f86a0;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   font-weight: 600;
 }
 .inv-pase-familia {
   display: block;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.9rem;
+  font-size: 1.7rem;
   color: #7a5d2f;
-  line-height: 1.15;
+  line-height: 1.1;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   word-wrap: break-word;
 }
 .inv-pase-cantidad {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #55687d;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   font-weight: 500;
 }
+
+/* Cuerpo: QR + detalles */
+.inv-cuerpo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  margin: 4px 0 4px;
+  text-align: left;
+}
+.inv-cuerpo-qr { text-align: center; }
 
 /* QR integrado */
 .inv-qr-marco {
   display: inline-block;
-  margin: 6px auto 8px;
-  padding: 12px;
+  margin: 0 auto 6px;
+  padding: 9px;
   background: #ffffff;
   border: 1px solid #c5a059;
   box-shadow:
-    0 0 0 4px #fcfaf7,
-    0 0 0 5px rgba(168, 199, 231, 0.75);
+    0 0 0 3px #fcfaf7,
+    0 0 0 4px rgba(168, 199, 231, 0.75);
 }
 .inv-qr-contenedor {
-  width: 190px;
-  height: 190px;
+  width: 150px;
+  height: 150px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -414,55 +434,66 @@ h1, .titulo-xv {
 .inv-qr-contenedor img,
 .inv-qr-contenedor canvas {
   display: block;
-  width: 190px !important;
-  height: 190px !important;
+  width: 150px !important;
+  height: 150px !important;
 }
 .inv-qr-nota {
-  font-size: 0.64rem;
-  letter-spacing: 1.4px;
+  font-size: 0.56rem;
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   color: #6f7f90;
-  margin-top: 10px;
-  margin-bottom: 4px;
+  margin-top: 4px;
+  margin-bottom: 0;
   font-weight: 600;
+  line-height: 1.6;
+  max-width: 170px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* Detalles evento */
 .inv-detalles {
-  margin: 6px auto 8px;
-  max-width: 320px;
-  text-align: center;
+  margin: 0;
+  max-width: none;
+  text-align: left;
 }
 .inv-detalle {
-  padding: 7px 0;
+  padding: 5px 0;
   border-bottom: 1px solid rgba(168, 199, 231, 0.35);
 }
-.inv-detalle:last-child {
-  border-bottom: none;
-}
+.inv-detalle:last-child { border-bottom: none; }
 .inv-detalle-label {
   display: block;
-  font-size: 0.58rem;
-  letter-spacing: 2px;
+  font-size: 0.54rem;
+  letter-spacing: 1.8px;
   text-transform: uppercase;
   color: #7f97b3;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
   font-weight: 700;
 }
 .inv-detalle-valor {
   display: block;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   color: #3f4f61;
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 500;
+}
+.inv-detalle-valor--sm {
+  font-size: 0.86rem;
+  line-height: 1.35;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 500;
+  color: #55687d;
 }
 
 /* Silueta quinceañera */
 .inv-silueta-wrap {
-  margin: 4px auto 0;
-  width: min(170px, 52%);
+  width: 132px;
+  min-width: 120px;
+  margin: 0 -4px -8px 0;
   position: relative;
+  flex-shrink: 0;
 }
 .inv-silueta {
   width: 100%;
@@ -472,9 +503,9 @@ h1, .titulo-xv {
 }
 
 .inv-footer {
-  margin-top: 8px;
+  margin-top: 6px;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-style: italic;
   color: #7a6a52;
   letter-spacing: 0.3px;
@@ -653,24 +684,101 @@ h1, .titulo-xv {
 .qr-nota { font-size: 0.78rem; color: #6f625c; margin-top: 8px; }
 .detalles-evento { font-size: 0.85rem; line-height: 1.6; margin-top: 12px; color: #5a4e49; }
 
+/* ---------------- Contador (fuera de la tarjeta descargable) ---------------- */
+.contador-card {
+  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #b9cee5;
+  border-radius: 14px;
+  padding: 16px 14px 14px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(111, 148, 184, 0.1);
+}
+.contador-kicker {
+  font-size: 0.62rem;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: #7f97b3;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.contador-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.contador-item {
+  background: linear-gradient(180deg, #f6f9fc 0%, #edf4fa 100%);
+  border: 1px solid rgba(168, 199, 231, 0.65);
+  border-radius: 10px;
+  padding: 10px 4px 8px;
+}
+.contador-num {
+  display: block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: #7a5d2f;
+  font-weight: 700;
+}
+.contador-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.56rem;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #6f86a0;
+  font-weight: 700;
+}
+.contador-fecha {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: #6f625c;
+  letter-spacing: 0.3px;
+}
+.contador-mensaje {
+  margin-top: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.3rem;
+  color: #7a5d2f;
+  font-weight: 600;
+}
+
 /* ---------------- Responsive ---------------- */
 @media (max-width: 480px) {
-  body { padding: 16px 10px; align-items: flex-start; }
-  .card { padding: 28px 18px; }
-  .inv-marco-interno { padding: 24px 14px 20px; }
-  .inv-nombre { font-size: 2.7rem; }
-  .inv-pase-familia { font-size: 1.65rem; }
-  .inv-esquina { width: 54px; height: 54px; }
-  .inv-corona { width: 100px; }
-  .inv-mariposa { width: 44px; height: 44px; }
-  .inv-mariposa--tl { top: 72px; left: 8px; }
-  .inv-mariposa--br { bottom: 100px; right: 8px; }
-  .inv-silueta-wrap { width: min(150px, 56%); }
-  .inv-qr-marco { padding: 10px; }
+  body { padding: 14px 8px; align-items: flex-start; }
+  .card { padding: 24px 16px; }
+  .inv-marco-interno { padding: 16px 12px 14px; }
+  .inv-hero { gap: 4px; }
+  .inv-hero-top { padding-left: 2px; }
+  .inv-corona { width: 78px; }
+  .inv-kicker { font-size: 0.52rem; letter-spacing: 1.5px; }
+  .inv-subtitulo { font-size: 0.66rem; letter-spacing: 3px; }
+  .inv-nombre { font-size: 2.25rem; }
+  .inv-nombre span { font-size: 2.05rem; }
+  .inv-silueta-wrap { width: 108px; min-width: 96px; margin-right: -6px; }
+  .inv-pase { padding: 8px 10px; margin: 4px auto 8px; }
+  .inv-pase-familia { font-size: 1.5rem; }
+  .inv-cuerpo { grid-template-columns: 1fr; gap: 8px; text-align: center; }
+  .inv-detalles { text-align: center; }
+  .inv-detalle-valor--sm { font-size: 0.8rem; }
+  .inv-esquina { width: 50px; height: 50px; }
+  .inv-mariposa { width: 38px; height: 38px; }
+  .inv-mariposa--tl { top: 62px; left: 4px; }
+  .inv-mariposa--br { bottom: 90px; right: 4px; }
   .inv-qr-contenedor,
   .inv-qr-contenedor img,
-  .inv-qr-contenedor canvas { width: 170px !important; height: 170px !important; }
+  .inv-qr-contenedor canvas { width: 145px !important; height: 145px !important; }
+  .contador-num { font-size: 1.7rem; }
+  .contador-grid { gap: 6px; }
   .nombre-xv { font-size: 2.3rem; }
+}
+
+@media (min-width: 700px) {
+  body { padding: 32px 20px; }
+  .contenedor { max-width: 500px; }
 }
 
 @media (min-width: 700px) {
