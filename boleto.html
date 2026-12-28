@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#a8c7e7" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Pase digital — XV Gabriela Aguayo</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+  <main class="contenedor contenedor--boleto">
+
+    <!-- Estado de carga -->
+    <section id="vistaCargando" class="card card-estado">
+      <p class="subtitulo">Mis XV Años</p>
+      <div class="cargando-spinner" aria-hidden="true"></div>
+      <h1 class="estado-titulo">Preparando tu pase</h1>
+      <p class="estado-texto">Un momento por favor...</p>
+    </section>
+
+    <!-- Pase no disponible / revocado -->
+    <section id="vistaNoDisponible" class="card card-estado oculto">
+      <p class="subtitulo">Mis XV Años</p>
+      <div class="estado-icono estado-icono--aviso" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+          <circle cx="12" cy="16.5" r="0.7" fill="currentColor"/>
+        </svg>
+      </div>
+      <h1 class="estado-titulo">Pase no disponible o revocado</h1>
+      <p class="estado-texto">
+        Este enlace no corresponde a un pase activo, fue revocado o está incompleto.
+        Si crees que se trata de un error, contacta a los organizadores para recibir tu boleto nuevo.
+      </p>
+    </section>
+
+    <!-- Boleto del invitado (ÚNICA página pública; sin menús ni enlaces a otras páginas) -->
+    <section id="vistaBoleto" class="oculto">
+      <div id="tarjetaDescargable" class="invitacion-tarjeta boleto-tarjeta">
+        <div class="inv-marco-externo">
+          <div class="inv-marco-interno">
+            <div class="inv-fondo-decor" aria-hidden="true">
+              <div class="inv-fondo-floral"></div>
+              <svg class="inv-mariposa inv-mariposa--tl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 32 C24 18 10 14 8 24 C6 34 20 38 32 32 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.9"/>
+                <path d="M32 32 C40 18 54 14 56 24 C58 34 44 38 32 32 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.9"/>
+                <path d="M32 32 C24 38 14 46 18 54 C22 60 30 50 32 32 Z" fill="#cfe3f5" stroke="#a8c7e7" stroke-width="0.8"/>
+                <path d="M32 32 C40 38 50 46 46 54 C42 60 34 50 32 32 Z" fill="#cfe3f5" stroke="#a8c7e7" stroke-width="0.8"/>
+                <path d="M32 24 L32 44" stroke="#9c7a38" stroke-width="0.8" stroke-linecap="round"/>
+                <path d="M32 24 C29 20 27 18 25 17 M32 24 C35 20 37 18 39 17" stroke="#9c7a38" stroke-width="0.7" stroke-linecap="round"/>
+              </svg>
+              <svg class="inv-mariposa inv-mariposa--br" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 32 C24 18 10 14 8 24 C6 34 20 38 32 32 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.9"/>
+                <path d="M32 32 C40 18 54 14 56 24 C58 34 44 38 32 32 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.9"/>
+                <path d="M32 32 C24 38 14 46 18 54 C22 60 30 50 32 32 Z" fill="#cfe3f5" stroke="#a8c7e7" stroke-width="0.8"/>
+                <path d="M32 32 C40 38 50 46 46 54 C42 60 34 50 32 32 Z" fill="#cfe3f5" stroke="#a8c7e7" stroke-width="0.8"/>
+                <path d="M32 24 L32 44" stroke="#9c7a38" stroke-width="0.8" stroke-linecap="round"/>
+                <path d="M32 24 C29 20 27 18 25 17 M32 24 C35 20 37 18 39 17" stroke="#9c7a38" stroke-width="0.7" stroke-linecap="round"/>
+              </svg>
+              <span class="inv-destello inv-destello--1"></span>
+              <span class="inv-destello inv-destello--2"></span>
+              <span class="inv-destello inv-destello--3"></span>
+              <span class="inv-destello inv-destello--4"></span>
+            </div>
+
+            <div class="inv-esquina inv-esquina--tl" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#a8c7e7" stroke-width="1.3"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--tr" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#a8c7e7" stroke-width="1.3"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--bl" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#a8c7e7" stroke-width="1.3"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
+              </svg>
+            </div>
+            <div class="inv-esquina inv-esquina--br" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 62 L2 2 L62 2" stroke="#a8c7e7" stroke-width="1.3"/>
+                <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
+                <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
+                <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
+              </svg>
+            </div>
+
+            <div class="inv-contenido">
+              <!-- Insignia de pase ya utilizado (solo si usado === true) -->
+              <div id="insigniaUsado" class="insignia-usado oculto" role="status">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+                <div>
+                  <strong>Pase ya utilizado</strong>
+                  <span id="insigniaUsadoFecha"></span>
+                </div>
+              </div>
+
+              <div class="inv-hero inv-hero--boleto">
+                <div class="inv-hero-top">
+                  <p class="inv-kicker">Te invitamos a celebrar</p>
+                  <p class="inv-subtitulo" id="boletoSubtitulo">Mis XV Años</p>
+                  <h2 class="inv-nombre" id="boletoNombreEvento">Gabriela<br><span>Aguayo</span></h2>
+                </div>
+              </div>
+
+              <div class="inv-separador" aria-hidden="true">
+                <span class="inv-separador-linea"></span>
+                <span class="inv-separador-diamante"></span>
+                <span class="inv-separador-linea"></span>
+              </div>
+
+              <div class="inv-pase">
+                <span id="boletoTipoLabel" class="inv-pase-tipo">Familia</span>
+                <strong id="boletoNombre" class="inv-pase-familia">—</strong>
+                <span id="boletoPases" class="inv-pase-cantidad">Válido para 0 personas</span>
+              </div>
+
+              <div class="inv-cuerpo">
+                <div class="inv-cuerpo-qr">
+                  <div class="inv-qr-marco">
+                    <div id="qrCanvas" class="inv-qr-contenedor" aria-label="Código QR del pase"></div>
+                  </div>
+                  <p class="inv-qr-nota">Presenta este QR en la entrada</p>
+                </div>
+
+                <div class="inv-cuerpo-info">
+                  <div class="inv-detalles">
+                    <div class="inv-detalle">
+                      <span class="inv-detalle-label">Fecha</span>
+                      <span class="inv-detalle-valor" id="boletoFecha">16 de enero del 2027</span>
+                    </div>
+                    <div class="inv-detalle">
+                      <span class="inv-detalle-label">Hora</span>
+                      <span class="inv-detalle-valor" id="boletoHora">9:00 PM</span>
+                    </div>
+                    <div class="inv-detalle">
+                      <span class="inv-detalle-label">Salón</span>
+                      <span class="inv-detalle-valor" id="boletoLugar">Salón Eventos Mayer</span>
+                    </div>
+                    <div class="inv-detalle">
+                      <span class="inv-detalle-label">Dirección</span>
+                      <span class="inv-detalle-valor inv-detalle-valor--sm" id="boletoDireccion">Ave. Campeche casi esquina con Guadalupe Victoria #166, Col. San Benito, Hermosillo, Sonora</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p class="inv-footer">Tu presencia hará este día inolvidable</p>
+              <p class="inv-aviso-uso">
+                Este código QR es de un solo uso y es tu único pase de acceso. No lo compartas con nadie y preséntalo en recepción junto con tu número de pases.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btnDescargar" class="btn btn-descargar-boleto">
+        Descargar boleto (PNG)
+      </button>
+      <p class="nota-descarga">Si falla la descarga, toma captura de pantalla de tu boleto.</p>
+    </section>
+
+  </main>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/boleto.js"></script>
+</body>
+</html>

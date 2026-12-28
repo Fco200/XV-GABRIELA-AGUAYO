@@ -1,7 +1,7 @@
 {
-  "name": "Mis XV Años — Invitación",
-  "short_name": "Mis XV",
-  "description": "Invitación y control de acceso para XV años.",
+  "name": "XV Gabriela Aguayo — Pase digital",
+  "short_name": "XV Gabriela",
+  "description": "Invitación digital y pase QR de acceso para los XV Años de Gabriela Aguayo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

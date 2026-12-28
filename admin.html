@@ -4,37 +4,49 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#a8c7e7" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="XV Admin" />
-  <title>Panel Admin — XV Gabriela Aguayo</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Panel de administración — XV Gabriela Aguayo</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="assets/icon.svg" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <style>
-    .wrap-admin { width: 100%; max-width: 920px; }
-    .topbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .topbar a { color: var(--dorado-oscuro); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
-    .metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .metrica { background: #fff; border: 1px solid var(--dorado); border-radius: 12px; padding: 14px; text-align: center; }
-    .metrica strong { display: block; font-size: 1.8rem; color: var(--dorado-oscuro); }
-    .controles { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .controles input { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid #d9c8b8; border-radius: 8px; }
-    .tabla-wrap { overflow-x: auto; background: #fff; border-radius: 12px; border: 1px solid #e6d8c8; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid #f0e7de; text-align: left; }
-    th { background: var(--rosa-suave); }
-    .estado-ok { color: #145a32; font-weight: 600; }
-    .estado-pend { color: #7d6608; font-weight: 600; }
-    .estado-no { color: #8a3a32; font-weight: 600; }
+    body { align-items: flex-start; }
+    .wrap-admin {
+      width: 95%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 0 40px;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .admin-header-titulos { text-align: left; }
+    .admin-header h1 {
+      font-size: 2.1rem;
+      margin-bottom: 2px;
+    }
+    .admin-header p {
+      font-size: 0.78rem;
+      color: var(--texto-suave);
+      letter-spacing: 0.4px;
+    }
+    .admin-header-acciones {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
     .btn-install {
       border: 1px solid #b9cee5;
       background: #f4f8fc;
       color: #5f7690;
-      padding: 7px 12px;
+      padding: 8px 13px;
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 700;
@@ -43,78 +55,290 @@
       letter-spacing: 0.2px;
     }
     .btn-install:hover { background: #eaf2fa; }
+    .metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metrica {
+      background: #fff;
+      border: 1px solid #b9cee5;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(111, 148, 184, 0.08);
+    }
+    .metrica span {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #6f86a0;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .metrica strong {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.1rem;
+      color: var(--dorado-oscuro);
+      line-height: 1;
+    }
+    .metrica--sin-pase strong { color: #a35b4b; }
+    .controles {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #d9e6f2;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .buscador {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 13px;
+      border: 1px solid #d9c8b8;
+      border-radius: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.88rem;
+    }
+    .buscador:focus {
+      outline: none;
+      border-color: var(--dorado);
+      box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.12);
+    }
+    .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-filtro {
+      padding: 8px 13px;
+      border: 1px solid #c9dcee;
+      background: #f6fafe;
+      color: #5f7690;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: 'Montserrat', sans-serif;
+      cursor: pointer;
+    }
+    .btn-filtro.activo {
+      background: linear-gradient(135deg, #cfa95f, #9c7a38);
+      border-color: #9c7a38;
+      color: #fff;
+    }
+    .controles .btn-accion {
+      width: auto;
+      margin: 0;
+      padding: 9px 14px;
+      font-size: 0.8rem;
+    }
+    .tabla-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d9e6f2;
+      box-shadow: 0 8px 24px rgba(111, 148, 184, 0.08);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 1020px; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #eef3f8;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #eef5fc;
+      color: #4d6480;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-familia { background: #e7f0fa; color: #456a91; }
+    .badge-amigo { background: #f7eedc; color: #8c6a2b; }
+    .badge-ingreso { background: #dcefe4; color: #1f5f3a; }
+    .badge-pendiente { background: #f8efd2; color: #7d6608; }
+    .badge-sin-pase { background: #f5e3e1; color: #8a3a32; }
+    .fecha-uso {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.7rem;
+      color: #6f625c;
+      white-space: nowrap;
+    }
+    .celda-acciones { white-space: nowrap; }
+    .btn-tabla {
+      display: inline-block;
+      padding: 6px 9px;
+      margin: 2px 3px 2px 0;
+      border-radius: 6px;
+      border: 1px solid #c9dcee;
+      background: #f6fafe;
+      color: #456a91;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.4;
+    }
+    .btn-tabla:hover:not(:disabled) { background: #e7f0fa; }
+    .btn-tabla:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-tabla--wa { border-color: #a9ddbe; background: #eafaf0; color: #1d7045; }
+    .btn-tabla--wa:hover:not(:disabled) { background: #d9f3e4; }
+    .btn-tabla--nuevo { border-color: #d8c39a; background: #fbf5e8; color: #8a6829; }
+    .btn-tabla--nuevo:hover:not(:disabled) { background: #f4e7c9; }
+    .btn-tabla--peligro { border-color: #e4b9b5; background: #fdf0ef; color: #953c36; }
+    .btn-tabla--peligro:hover:not(:disabled) { background: #f8dedb; }
+    .tabla-vacia { text-align: center; padding: 28px !important; color: #6f625c; }
+
+    /* Modal de confirmación visual (sin alert/confirm nativos) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(35, 28, 26, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 4000;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    .modal-overlay.visible { display: flex; opacity: 1; }
+    .modal-card {
+      background: #fffaf7;
+      border: 1px solid #d9c8b8;
+      border-radius: 16px;
+      padding: 26px 24px 20px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.22s ease;
+    }
+    .modal-overlay.visible .modal-card { transform: translateY(0) scale(1); }
+    .modal-icono {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fbeaea;
+      border: 1px solid #efcaca;
+      color: #8b3a3a;
+    }
+    .modal-titulo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      color: #3d3330;
+      margin-bottom: 8px;
+    }
+    .modal-mensaje {
+      font-size: 0.86rem;
+      color: #5f534e;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+    .modal-acciones { display: flex; gap: 10px; }
+    .modal-acciones .btn { margin: 0; flex: 1; font-size: 0.85rem; }
+    .btn-peligro { background: linear-gradient(135deg, #b85c5c, #8b3a3a); box-shadow: none; }
     @media (max-width: 640px) {
-      .wrap-admin { padding: 0; }
-      .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      th, td { padding: 8px 8px; font-size: 0.8rem; }
-      .controles .btn { width: 100% !important; }
-      .controles input { width: 100%; min-width: 0; }
+      .controles .btn-accion { flex: 1; }
+      .metrica { padding: 12px; }
+      .metrica strong { font-size: 1.8rem; }
     }
   </style>
 </head>
 <body>
   <main class="wrap-admin">
-    <div class="topbar">
-      <a href="index.html">← Invitación</a>
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <header class="admin-header">
+      <div class="admin-header-titulos">
+        <p class="subtitulo" style="margin-bottom:2px;">Control de invitados</p>
+        <h1 class="nombre-xv" style="margin-bottom:0;">Panel · XV Gabriela Aguayo</h1>
+        <p>16 de enero del 2027 · 9:00 PM · Salón Eventos Mayer</p>
+      </div>
+      <div class="admin-header-acciones">
         <button id="btnInstalarApp" class="btn-install oculto" type="button">Instalar app</button>
-        <a href="escaner.html">Escáner en puerta →</a>
+        <button id="btnRefrescar" class="btn btn-secundario" style="width:auto;margin:0;padding:9px 14px;font-size:0.8rem;" type="button">Actualizar</button>
+        <button id="btnCsv" class="btn" style="width:auto;margin:0;padding:9px 14px;font-size:0.8rem;" type="button">Exportar CSV</button>
+      </div>
+    </header>
+
+    <!-- Contadores -->
+    <section class="metricas" aria-label="Resumen">
+      <div class="metrica"><span>Total invitados</span><strong id="mTotalInvitados">0</strong></div>
+      <div class="metrica"><span>Total pases</span><strong id="mTotalPases">0</strong></div>
+      <div class="metrica"><span>Pendientes</span><strong id="mPendientes">0</strong></div>
+      <div class="metrica"><span>Ingresados</span><strong id="mIngresados">0</strong></div>
+      <div class="metrica metrica--sin-pase"><span>Sin pase</span><strong id="mSinPase">0</strong></div>
+    </section>
+
+    <!-- Buscador y filtros -->
+    <div class="controles">
+      <input type="text" id="buscador" class="buscador" placeholder="Buscar por nombre o apellido..." autocomplete="off" />
+      <div class="filtros" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="btn-filtro activo" data-filtro="todos">Todos</button>
+        <button type="button" class="btn-filtro" data-filtro="pendientes">Pendientes</button>
+        <button type="button" class="btn-filtro" data-filtro="ingresados">Ingresados</button>
+        <button type="button" class="btn-filtro" data-filtro="sin-pase">Sin pase</button>
       </div>
     </div>
 
-    <h1 class="nombre-xv" style="font-size:2.1rem; text-align:center;">Panel — XV Gabriela Aguayo</h1>
-
-    <section class="metricas">
-      <div class="metrica"><span>Familias confirmadas</span><strong id="mFamilias">0</strong></div>
-      <div class="metrica"><span>Personas totales</span><strong id="mPersonas">0</strong></div>
-      <div class="metrica"><span>Ya ingresaron</span><strong id="mIngresados">0</strong></div>
-      <div class="metrica"><span>Pendientes</span><strong id="mPendientes">0</strong></div>
-      <div class="metrica"><span>Cupo de invitaciones</span><strong id="mCupo">0/100</strong><small id="mCupoNota" style="display:block;margin-top:4px;font-size:0.72rem;color:#8a6a62;">Máximo 100 familias confirmadas</small></div>
-    </section>
-
-    <div class="controles">
-      <input type="text" id="filtroTabla" placeholder="Buscar familia o contacto..." />
-      <button id="btnRefrescar" class="btn btn-secundario" style="width:auto;margin:0;padding:10px 16px;">Actualizar</button>
-      <button id="btnCsv" class="btn" style="width:auto;margin:0;padding:10px 16px;">Exportar CSV</button>
-      <button id="btnEliminarTodos" class="btn" style="width:auto;margin:0;padding:10px 16px;background:linear-gradient(135deg,#b85c5c,#8b3a3a);box-shadow:none;">Eliminar todos</button>
-    </div>
-
+    <!-- Tabla -->
     <div class="tabla-wrap">
       <table>
         <thead>
           <tr>
-            <th>Familia</th>
-            <th>Contacto</th>
+            <th>Tipo</th>
+            <th>Nombre</th>
             <th>Pases</th>
+            <th>Teléfono</th>
             <th>Estado</th>
-            <th>QR</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody id="cuerpoTabla"></tbody>
       </table>
     </div>
-
-    <dialog id="modalQr" style="border:2px solid var(--dorado);border-radius:14px;padding:24px;text-align:center;margin:auto;">
-      <h3 id="modalTitulo" class="titulo-xv" style="font-size:1.5rem;"></h3>
-      <canvas id="modalCanvas" style="margin:12px auto;display:block;"></canvas>
-      <p id="modalToken" style="font-size:0.75rem;color:#666;word-break:break-all;"></p>
-      <button class="btn" onclick="document.getElementById('modalQr').close()">Cerrar</button>
-    </dialog>
-
-    <dialog id="modalConfirm" style="border:1px solid #d9c8b8;border-radius:14px;padding:24px;max-width:420px;width:92%;margin:auto;">
-      <h3 id="confirmTitulo" class="titulo-xv" style="font-size:1.6rem; text-align:center;">Confirmar</h3>
-      <p id="confirmTexto" style="font-size:0.88rem;color:#5f534e;line-height:1.7;margin:10px 0 16px;text-align:center;"></p>
-      <div style="display:flex;gap:10px;">
-        <button id="confirmCancelar" class="btn btn-secundario" style="margin:0;">Cancelar</button>
-        <button id="confirmAceptar" class="btn" style="margin:0;background:linear-gradient(135deg,#b85c5c,#8b3a3a);">Eliminar</button>
-      </div>
-    </dialog>
-
-    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   </main>
 
+  <!-- Modal de confirmación para acciones destructivas -->
+  <div id="modalConfirmOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitulo">
+      <div class="modal-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor"/>
+        </svg>
+      </div>
+      <h3 id="confirmTitulo" class="modal-titulo">Confirmar acción</h3>
+      <p id="confirmTexto" class="modal-mensaje"></p>
+      <div class="modal-acciones">
+        <button type="button" id="confirmCancelar" class="btn btn-secundario">Cancelar</button>
+        <button type="button" id="confirmAceptar" class="btn btn-peligro">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
   <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

@@ -383,6 +383,19 @@ h1, .titulo-xv {
   margin-bottom: 2px;
   font-weight: 600;
 }
+.inv-pase-tipo {
+  display: inline-block;
+  padding: 3px 12px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #c5a059;
+  font-size: 0.62rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8a6829;
+  font-weight: 700;
+}
 .inv-pase-familia {
   display: block;
   font-family: 'Cormorant Garamond', serif;
@@ -517,45 +530,6 @@ h1, .titulo-xv {
   color: #7a6a62;
   text-align: center;
   line-height: 1.5;
-}
-
-/* ---------------- Vista declinado ---------------- */
-.mensaje-declinado {
-  padding: 10px 6px 6px;
-  position: relative;
-  z-index: 1;
-}
-.mensaje-declinado-icono {
-  margin: 6px auto 10px;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #fbf4f2;
-  border: 1px solid rgba(197, 160, 89, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.mensaje-declinado-titulo {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.9rem;
-  color: #8f6c32;
-  margin-bottom: 10px;
-  font-weight: 600;
-}
-.mensaje-declinado-texto {
-  font-size: 0.9rem;
-  line-height: 1.75;
-  color: #5a4e49;
-  margin-bottom: 18px;
-  padding: 0 6px;
-}
-.mensaje-declinado-nota {
-  font-size: 0.72rem;
-  color: #8a7a72;
-  letter-spacing: 0.4px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(197, 160, 89, 0.25);
 }
 
 /* ---------------- Toasts ---------------- */
@@ -781,7 +755,184 @@ h1, .titulo-xv {
   .contenedor { max-width: 500px; }
 }
 
-@media (min-width: 700px) {
-  body { padding: 32px 20px; }
-  .contenedor { max-width: 500px; }
+/* ==========================================================================
+   CREADOR DE PASES (index.html)
+   ========================================================================== */
+.contenedor--creador { max-width: 520px; }
+.contenedor--boleto { max-width: 500px; }
+.card-creador { background-image: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(244,249,254,0.97) 100%), url('../assets/invitacion-bg.png'); background-size: auto, cover; background-position: center; }
+
+.req { color: #a35b4b; }
+.opcional { font-weight: 400; color: #8a7a72; font-size: 0.72rem; }
+.ayuda-campo { font-size: 0.7rem; color: #8a7a72; margin-top: 4px; line-height: 1.45; }
+
+/* Selector visual tipo tarjeta/radio */
+.tipo-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tipo-opcion { cursor: pointer; position: relative; display: block; }
+.tipo-opcion input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.tipo-opcion-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1.5px solid #b9cee5;
+  border-radius: 10px;
+  background: #f8fbfe;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.tipo-opcion-icono {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e7f0fa;
+  color: #5f7690;
+  flex-shrink: 0;
+}
+.tipo-opcion-texto { text-align: left; display: block; }
+.tipo-opcion-texto strong { display: block; font-size: 0.86rem; color: #3f4f61; }
+.tipo-opcion-texto small { display: block; font-size: 0.66rem; color: #7f97b3; margin-top: 2px; line-height: 1.35; }
+.tipo-opcion input:checked + .tipo-opcion-card {
+  border-color: var(--dorado);
+  background: #fffaf0;
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.14);
+}
+.tipo-opcion input:checked + .tipo-opcion-card .tipo-opcion-icono {
+  background: linear-gradient(135deg, #e9d18a, #cfa75a);
+  color: #fff;
+}
+.tipo-opcion input:focus-visible + .tipo-opcion-card { outline: 2px solid var(--dorado-oscuro); outline-offset: 2px; }
+
+/* Resultado de la generación */
+.card-resultado { margin-bottom: 18px; }
+.resultado-encabezado { margin-bottom: 16px; }
+.resultado-badge-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e2f3e9;
+  color: #1f6a45;
+  border: 1px solid #a8d9bd;
+  margin-bottom: 10px;
+}
+.resultado-titulo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.85rem;
+  color: #3f4f61;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.resultado-sub { font-size: 0.78rem; color: #6f7f90; line-height: 1.6; }
+
+.enlace-box { text-align: left; margin-bottom: 14px; position: relative; z-index: 1; }
+.enlace-label { display: block; font-size: 0.76rem; font-weight: 600; margin-bottom: 6px; color: var(--texto); }
+.enlace-row { display: flex; gap: 8px; }
+.enlace-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #d9c8b8;
+  border-radius: 8px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.76rem;
+  background: #f8fbfe;
+  color: #3f4f61;
+}
+.btn-copiar { width: auto; margin: 0; padding: 10px 14px; font-size: 0.8rem; white-space: nowrap; }
+.btn-copiar--ok { background: linear-gradient(135deg, #2e8b5b, #1f6a45); }
+
+.acciones-resultado { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; }
+.acciones-resultado .btn { margin: 0; }
+.btn-whatsapp { background: linear-gradient(135deg, #25a55f, #187b46); box-shadow: 0 4px 14px rgba(24, 123, 70, 0.22); }
+.btn-terciario { background: transparent; color: #7f97b3; border: 1px solid #c9dcee; box-shadow: none; font-size: 0.82rem; padding: 9px 12px; }
+
+.preview-label {
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #7f97b3;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* ==========================================================================
+   BOLETO AISLADO (boleto.html) Y COMPARTIDO
+   ========================================================================== */
+.boleto-tarjeta { max-width: 500px; margin: 0 auto; }
+.inv-hero--boleto { justify-content: center; margin-top: 14px; }
+.inv-hero--boleto .inv-hero-top { text-align: center; padding-left: 0; }
+
+.insignia-usado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px auto 4px;
+  padding: 9px 14px;
+  max-width: 330px;
+  border-radius: 8px;
+  background: #fbeaea;
+  border: 1px solid #d99a9a;
+  color: #8b2e2e;
+  position: relative;
+  z-index: 3;
+}
+.insignia-usado strong { display: block; font-size: 0.84rem; letter-spacing: 0.4px; }
+.insignia-usado span { display: block; font-size: 0.72rem; margin-top: 2px; opacity: 0.9; }
+
+.inv-aviso-uso {
+  margin: 10px auto 2px;
+  padding: 9px 12px;
+  max-width: 400px;
+  background: rgba(236, 244, 251, 0.9);
+  border: 1px solid rgba(168, 199, 231, 0.8);
+  border-radius: 6px;
+  font-size: 0.68rem;
+  line-height: 1.6;
+  color: #4d6480;
+  text-align: center;
+}
+.btn-descargar-boleto { margin-top: 16px; }
+
+/* Pantallas de estado (cargando / pase no disponible) */
+.card-estado { padding: 40px 26px; }
+.cargando-spinner {
+  width: 42px;
+  height: 42px;
+  border: 3px solid #dcebfa;
+  border-top-color: var(--dorado);
+  border-radius: 50%;
+  margin: 16px auto 18px;
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+.estado-icono {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  margin: 10px auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.estado-icono--aviso { background: #fbf3df; border: 1px solid #ecdca8; color: #9c7a38; }
+.estado-titulo { font-family: 'Cormorant Garamond', serif; font-size: 2rem; color: #3f4f61; line-height: 1.1; margin-bottom: 10px; }
+.estado-texto { font-size: 0.85rem; color: #6f625c; line-height: 1.75; }
+
+@media (max-width: 480px) {
+  .tipo-selector { grid-template-columns: 1fr; }
+  .enlace-row { flex-direction: column; }
+  .btn-copiar { width: 100%; }
+  .card-estado { padding: 30px 18px; }
 }

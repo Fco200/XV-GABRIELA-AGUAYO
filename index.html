@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#a8c7e7" />
-  <title>Mis XV Años — Invitación</title>
+  <title>Generar pase — XV Gabriela Aguayo</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/styles.css" />
@@ -13,51 +13,127 @@
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
 <body>
-  <main class="contenedor">
+  <main class="contenedor contenedor--creador">
 
-    <!-- PASO 1: Formulario con pregunta filtro -->
-    <section id="vistaFormulario" class="card">
-      <p class="subtitulo">Invitación</p>
-      <h1 class="nombre-xv">Mis XV Años</h1>
+    <!-- =========================================================
+         CREADOR DE PASES (uso interno)
+         - Sin enlaces públicos al panel admin ni al escáner.
+         ========================================================= -->
+    <section id="vistaFormulario" class="card card-creador">
+      <p class="subtitulo">Mis XV Años</p>
+      <h1 class="nombre-xv">Gabriela Aguayo</h1>
       <p class="intro-texto">
-        Confirma tu asistencia para recibir tu invitación digital y tu código QR de acceso.
+        Genera el pase digital con código QR único para cada invitado. El enlace que se crea es personal e intransferible.
       </p>
 
-      <form id="formConfirmacion" novalidate>
+      <form id="formPase" class="form-pase" novalidate>
+        <!-- Tipo de invitado -->
         <div class="campo">
-          <label for="apellidoFamilia">Apellidos de la familia</label>
-          <input type="text" id="apellidoFamilia" placeholder="Ej. Aguayo Villa" autocomplete="off" />
+          <label>Tipo de invitado</label>
+          <div class="tipo-selector" role="radiogroup" aria-label="Tipo de invitado">
+            <label class="tipo-opcion">
+              <input type="radio" name="tipoInvitado" value="familia" checked />
+              <span class="tipo-opcion-card">
+                <span class="tipo-opcion-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                </span>
+                <span class="tipo-opcion-texto">
+                  <strong>Familia</strong>
+                  <small>Pase familiar</small>
+                </span>
+              </span>
+            </label>
+            <label class="tipo-opcion">
+              <input type="radio" name="tipoInvitado" value="amigo" />
+              <span class="tipo-opcion-card">
+                <span class="tipo-opcion-icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </span>
+                <span class="tipo-opcion-texto">
+                  <strong>Amigo</strong>
+                  <small>Pase individual / amigos</small>
+                </span>
+              </span>
+            </label>
+          </div>
         </div>
 
         <div class="campo">
-          <label for="pases">Número de pases</label>
-          <select id="pases">
-            <option value="1">1 persona</option>
-            <option value="2" selected>2 personas</option>
-            <option value="3">3 personas</option>
-            <option value="4">4 personas</option>
-            <option value="5">5 personas</option>
-            <option value="6">6 personas</option>
-          </select>
+          <label for="apellidoFamilia">Nombre o apellido <span class="req">*</span></label>
+          <input type="text" id="apellidoFamilia" placeholder="Ej. Familia Aguayo Villa / Ana López" autocomplete="off" maxlength="120" required />
+          <p class="ayuda-campo">Así aparecerá en el boleto y en la lista de acceso.</p>
+        </div>
+
+        <div class="campo">
+          <label for="pases">Número de pases / recepciones <span class="req">*</span></label>
+          <input type="number" id="pases" min="1" max="20" value="2" inputmode="numeric" required />
+        </div>
+
+        <div class="campo">
+          <label for="telefono">Teléfono WhatsApp <span class="opcional">(opcional)</span></label>
+          <input type="tel" id="telefono" placeholder="Ej. 6621234567" autocomplete="tel" inputmode="numeric" maxlength="10" />
+          <p class="ayuda-campo">10 dígitos. Se usará para abrir WhatsApp con el mensaje listo.</p>
         </div>
 
         <p id="mensajeError" class="error-msg oculto" aria-live="polite"></p>
 
-        <button type="button" id="btnConfirmar" class="btn">
-          Confirmar asistencia
-        </button>
-        <button type="button" id="btnDeclinar" class="btn btn-secundario">
-          No podré asistir
+        <button type="submit" id="btnGenerar" class="btn">
+          Generar pase y enlace
         </button>
       </form>
     </section>
 
-    <!-- PASO 2: Invitación personalizada con QR (confirmado) -->
-    <section id="vistaInvitacion" class="oculto">
-      <div id="tarjetaDescargable" class="invitacion-tarjeta">
+    <!-- =========================================================
+         RESULTADO: enlace + vista previa del boleto
+         ========================================================= -->
+    <section id="vistaResultado" class="oculto" aria-live="polite">
+      <div class="card card-resultado">
+        <div class="resultado-encabezado">
+          <span class="resultado-badge-ok" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          </span>
+          <p class="subtitulo" style="margin-bottom:2px;">Pase generado</p>
+          <h2 class="resultado-titulo">Enlace listo para compartir</h2>
+          <p class="resultado-sub">Copia el enlace o envíalo por WhatsApp. El invitado verá únicamente su boleto.</p>
+        </div>
+
+        <div class="enlace-box">
+          <label class="enlace-label" for="enlaceGenerado">Enlace del boleto</label>
+          <div class="enlace-row">
+            <input type="text" id="enlaceGenerado" class="enlace-input" readonly />
+            <button type="button" id="btnCopiar" class="btn btn-copiar" title="Copiar enlace">
+              <span class="btn-copiar-txt">Copiar enlace</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="acciones-resultado">
+          <button type="button" id="btnWhatsApp" class="btn btn-whatsapp">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+            Enviar por WhatsApp
+          </button>
+          <button type="button" id="btnDescargar" class="btn btn-secundario">
+            Descargar boleto (PNG)
+          </button>
+          <button type="button" id="btnNuevo" class="btn btn-terciario">
+            Generar otro pase
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista previa del boleto (lo que verá el invitado) -->
+      <p class="preview-label">Vista previa del boleto</p>
+      <div id="tarjetaDescargable" class="invitacion-tarjeta boleto-tarjeta">
         <div class="inv-marco-externo">
           <div class="inv-marco-interno">
-            <!-- Capa de fondo opcional (assets/invitacion-bg.png) + fallback floral azul/dorado -->
             <div class="inv-fondo-decor" aria-hidden="true">
               <div class="inv-fondo-floral"></div>
               <svg class="inv-mariposa inv-mariposa--tl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -88,9 +164,6 @@
                 <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
                 <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
                 <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
-                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.8"/>
-                <path d="M26 6 C30 10 30 14 26 18 C22 14 22 10 26 6 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
-                <path d="M6 26 C10 30 14 30 18 26 C14 22 10 22 6 26 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
               </svg>
             </div>
             <div class="inv-esquina inv-esquina--tr" aria-hidden="true">
@@ -99,9 +172,6 @@
                 <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
                 <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
                 <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
-                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.8"/>
-                <path d="M26 6 C30 10 30 14 26 18 C22 14 22 10 26 6 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
-                <path d="M6 26 C10 30 14 30 18 26 C14 22 10 22 6 26 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
               </svg>
             </div>
             <div class="inv-esquina inv-esquina--bl" aria-hidden="true">
@@ -110,9 +180,6 @@
                 <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
                 <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
                 <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
-                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.8"/>
-                <path d="M26 6 C30 10 30 14 26 18 C22 14 22 10 26 6 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
-                <path d="M6 26 C10 30 14 30 18 26 C14 22 10 22 6 26 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
               </svg>
             </div>
             <div class="inv-esquina inv-esquina--br" aria-hidden="true">
@@ -121,119 +188,15 @@
                 <path d="M10 54 L10 10 L54 10" stroke="#c5a059" stroke-width="0.7" opacity="0.75"/>
                 <path d="M2 22 C10 22 22 10 22 2" stroke="#a8c7e7" stroke-width="0.8" opacity="0.8"/>
                 <circle cx="10" cy="10" r="1.8" fill="#c5a059" opacity="0.85"/>
-                <path d="M18 2 L18 6 M2 18 L6 18" stroke="#c5a059" stroke-width="0.7" opacity="0.8"/>
-                <path d="M26 6 C30 10 30 14 26 18 C22 14 22 10 26 6 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
-                <path d="M6 26 C10 30 14 30 18 26 C14 22 10 22 6 26 Z" fill="#dcebfa" stroke="#a8c7e7" stroke-width="0.6"/>
               </svg>
             </div>
 
             <div class="inv-contenido">
-              <div class="inv-hero">
+              <div class="inv-hero inv-hero--boleto">
                 <div class="inv-hero-top">
-                  <div class="inv-corona" aria-hidden="true">
-                    <svg viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg" role="img">
-                      <defs>
-                        <linearGradient id="coronaDorada" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stop-color="#e9d18a"/>
-                          <stop offset="50%" stop-color="#cfa75a"/>
-                          <stop offset="100%" stop-color="#9c7a38"/>
-                        </linearGradient>
-                      </defs>
-                      <path d="M20 52 L30 24 L45 40 L60 14 L75 40 L90 24 L100 52 Z" fill="none" stroke="url(#coronaDorada)" stroke-width="1.8" stroke-linejoin="round"/>
-                      <path d="M20 52 L100 52" stroke="url(#coronaDorada)" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M24 56 L96 56" stroke="url(#coronaDorada)" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
-                      <circle cx="30" cy="24" r="3" fill="#dcebfa" stroke="#c5a059" stroke-width="0.9"/>
-                      <circle cx="60" cy="14" r="3.8" fill="#cfe3f5" stroke="#c5a059" stroke-width="0.9"/>
-                      <circle cx="90" cy="24" r="3" fill="#dcebfa" stroke="#c5a059" stroke-width="0.9"/>
-                      <circle cx="45" cy="40" r="2.2" fill="#f4e7b5" stroke="#c5a059" stroke-width="0.7"/>
-                      <circle cx="75" cy="40" r="2.2" fill="#f4e7b5" stroke="#c5a059" stroke-width="0.7"/>
-                    </svg>
-                  </div>
-                  <p class="inv-kicker">Con mucha alegría te invitamos a celebrar</p>
-                  <p class="inv-subtitulo">Mis XV Años</p>
-                  <h2 class="inv-nombre">Gabriela<br><span>Aguayo</span></h2>
-                </div>
-
-                <div class="inv-silueta-wrap" aria-hidden="true">
-                  <svg class="inv-silueta" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg" role="img">
-                    <defs>
-                      <linearGradient id="vestidoAzul" x1="0%" y1="0%" x2="20%" y2="100%">
-                        <stop offset="0%" stop-color="#eef6fd"/>
-                        <stop offset="35%" stop-color="#d8e9f8"/>
-                        <stop offset="100%" stop-color="#9fbedc"/>
-                      </linearGradient>
-                      <linearGradient id="vestidoAzul2" x1="100%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#d3e5f6" stop-opacity="0.95"/>
-                        <stop offset="100%" stop-color="#7fa7cc" stop-opacity="0.95"/>
-                      </linearGradient>
-                      <radialGradient id="piel" cx="35%" cy="30%" r="70%">
-                        <stop offset="0%" stop-color="#f7e6d8"/>
-                        <stop offset="100%" stop-color="#e7cdb8"/>
-                      </radialGradient>
-                      <linearGradient id="pelo" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#6d4a3a"/>
-                        <stop offset="100%" stop-color="#3f2a22"/>
-                      </linearGradient>
-                      <filter id="suaveSombra" x="-10%" y="-5%" width="130%" height="130%">
-                        <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#7f9fbe" flood-opacity="0.25"/>
-                      </filter>
-                    </defs>
-                    <ellipse cx="110" cy="292" rx="78" ry="12" fill="#9eb8d6" opacity="0.18"/>
-                    <g filter="url(#suaveSombra)">
-                      <!-- falda principal -->
-                      <path d="M110 112 L133 138 C160 170 186 220 198 286 C170 300 140 308 110 310 C80 308 50 300 22 286 C34 220 60 170 87 138 Z" fill="url(#vestidoAzul)" />
-                      <!-- volumen falda -->
-                      <path d="M110 132 C142 168 166 214 178 284 C156 296 132 302 110 304 C88 302 64 296 42 284 C54 214 78 168 110 132 Z" fill="url(#vestidoAzul2)" opacity="0.55"/>
-                      <!-- pliegues -->
-                      <path d="M110 128 C110 180 108 236 106 300" stroke="#edf5fc" stroke-width="1.4" opacity="0.9"/>
-                      <path d="M96 138 C86 184 74 236 62 292" stroke="#edf5fc" stroke-width="1.1" opacity="0.75"/>
-                      <path d="M124 138 C134 184 146 236 158 292" stroke="#edf5fc" stroke-width="1.1" opacity="0.75"/>
-                      <path d="M82 152 C72 194 62 236 48 286" stroke="#8fb1d4" stroke-width="0.9" opacity="0.45"/>
-                      <path d="M138 152 C148 194 158 236 172 286" stroke="#8fb1d4" stroke-width="0.9" opacity="0.45"/>
-                      <!-- brillo encaje -->
-                      <path d="M54 250 C72 258 92 262 110 262 C128 262 148 258 166 250" fill="none" stroke="#f4f9fd" stroke-width="1.2" opacity="0.8"/>
-                      <path d="M46 270 C70 280 92 284 110 284 C128 284 150 280 174 270" fill="none" stroke="#eef6fc" stroke-width="1" opacity="0.7"/>
-                      <!-- corpiño -->
-                      <path d="M92 84 L84 132 L110 142 L136 132 L128 84 C120 94 100 94 92 84 Z" fill="#dbeaf8" stroke="#aecaE2" stroke-width="1"/>
-                      <path d="M95 86 C100 102 106 110 110 114 C114 110 120 102 125 86" fill="#eaf3fb" stroke="#b7d1e7" stroke-width="0.9"/>
-                      <path d="M110 92 L110 138" stroke="#f3f8fd" stroke-width="0.8" opacity="0.8"/>
-                      <!-- mangas/hombros -->
-                      <path d="M92 88 C84 96 76 108 70 126" fill="none" stroke="#eadcc8" stroke-width="2.2" stroke-linecap="round"/>
-                      <path d="M128 88 C136 96 144 108 150 126" fill="none" stroke="#eadcc8" stroke-width="2.2" stroke-linecap="round"/>
-                      <!-- brazos -->
-                      <path d="M70 126 C66 140 64 154 66 168" fill="none" stroke="url(#piel)" stroke-width="5.2" stroke-linecap="round"/>
-                      <path d="M150 126 C154 140 156 154 154 168" fill="none" stroke="url(#piel)" stroke-width="5.2" stroke-linecap="round"/>
-                      <!-- cuello -->
-                      <path d="M104 84 L104 70 C104 64 116 64 116 70 L116 84" fill="url(#piel)"/>
-                      <!-- cara -->
-                      <ellipse cx="110" cy="56" rx="14" ry="16" fill="url(#piel)"/>
-                      <!-- rubor -->
-                      <ellipse cx="104" cy="60" rx="2.4" ry="1.5" fill="#e8b7b2" opacity="0.55"/>
-                      <ellipse cx="116" cy="60" rx="2.4" ry="1.5" fill="#e8b7b2" opacity="0.55"/>
-                      <!-- ojos y sonrisa suave -->
-                      <path d="M104 54 C106 52.5 108 52.5 110 54" fill="none" stroke="#6a5a52" stroke-width="0.8" stroke-linecap="round"/>
-                      <path d="M110 54 C112 52.5 114 52.5 116 54" fill="none" stroke="#6a5a52" stroke-width="0.8" stroke-linecap="round"/>
-                      <path d="M107 63 C109 65 111 65 113 63" fill="none" stroke="#9a6f6a" stroke-width="0.8" stroke-linecap="round"/>
-                      <!-- cabello -->
-                      <path d="M96 56 C95 44 100 36 110 34 C120 36 125 44 124 56 C122 49 117 45 110 45 C103 45 98 49 96 56 Z" fill="url(#pelo)"/>
-                      <path d="M96 56 C94 66 95 78 100 90 C97 80 98 68 99 58" fill="url(#pelo)"/>
-                      <path d="M124 56 C126 66 125 78 120 90 C123 80 122 68 121 58" fill="url(#pelo)"/>
-                      <path d="M101 38 C105 33 115 33 119 38" fill="none" stroke="#8a6653" stroke-width="0.8" opacity="0.5"/>
-                      <!-- corona -->
-                      <path d="M100 38 L104 28 L110 35 L116 28 L120 38" fill="none" stroke="#d6b25f" stroke-width="1.3" stroke-linejoin="round"/>
-                      <circle cx="110" cy="26.5" r="2" fill="#dcebfa" stroke="#cfa75a" stroke-width="0.7"/>
-                      <circle cx="104" cy="30" r="1.2" fill="#f6e8b3"/>
-                      <circle cx="116" cy="30" r="1.2" fill="#f6e8b3"/>
-                      <!-- collar -->
-                      <path d="M106 76 C108 79 112 79 114 76" fill="none" stroke="#d6b25f" stroke-width="0.9" stroke-linecap="round"/>
-                      <circle cx="110" cy="79" r="1" fill="#dcebfa" stroke="#d6b25f" stroke-width="0.5"/>
-                    </g>
-                    <!-- destellos -->
-                    <path d="M34 118 L36.5 123 L42 125 L36.5 127 L34 132 L31.5 127 L26 125 L31.5 123 Z" fill="#ecd989" opacity="0.95"/>
-                    <path d="M186 150 L188 154 L192 156 L188 158 L186 162 L184 158 L180 156 L184 154 Z" fill="#ecd989" opacity="0.9"/>
-                    <circle cx="52" cy="214" r="2" fill="#ecd989" opacity="0.8"/>
-                    <circle cx="176" cy="236" r="1.8" fill="#ecd989" opacity="0.75"/>
-                  </svg>
+                  <p class="inv-kicker">Te invitamos a celebrar</p>
+                  <p class="inv-subtitulo" id="prevSubtitulo">Mis XV Años</p>
+                  <h2 class="inv-nombre" id="prevNombreEvento">Gabriela<br><span>Aguayo</span></h2>
                 </div>
               </div>
 
@@ -244,102 +207,54 @@
               </div>
 
               <div class="inv-pase">
-                <span class="inv-pase-label">Pase reservado para</span>
-                <strong id="invFamilia" class="inv-pase-familia">Familia ...</strong>
-                <span id="invPases" class="inv-pase-cantidad">Válido para 0 personas</span>
+                <span class="inv-pase-tipo" id="prevTipoLabel">Familia</span>
+                <strong id="prevNombre" class="inv-pase-familia">—</strong>
+                <span id="prevPases" class="inv-pase-cantidad">Válido para 0 personas</span>
               </div>
 
               <div class="inv-cuerpo">
                 <div class="inv-cuerpo-qr">
                   <div class="inv-qr-marco">
-                    <div id="qrCanvas" class="inv-qr-contenedor"></div>
+                    <div id="qrCanvas" class="inv-qr-contenedor" aria-label="Código QR del pase"></div>
                   </div>
-                  <p class="inv-qr-nota">Presenta este QR en la entrada · Uso único</p>
+                  <p class="inv-qr-nota">Presenta este QR en la entrada</p>
                 </div>
 
                 <div class="inv-cuerpo-info">
                   <div class="inv-detalles">
                     <div class="inv-detalle">
                       <span class="inv-detalle-label">Fecha</span>
-                      <span class="inv-detalle-valor">16 de enero del 2027</span>
+                      <span class="inv-detalle-valor" id="prevFecha">16 de enero del 2027</span>
                     </div>
                     <div class="inv-detalle">
                       <span class="inv-detalle-label">Hora</span>
-                      <span class="inv-detalle-valor" id="invHora">9:00 PM</span>
+                      <span class="inv-detalle-valor" id="prevHora">9:00 PM</span>
                     </div>
                     <div class="inv-detalle">
                       <span class="inv-detalle-label">Salón</span>
-                      <span class="inv-detalle-valor" id="invLugar">Salón Eventos Mayer</span>
+                      <span class="inv-detalle-valor" id="prevLugar">Salón Eventos Mayer</span>
                     </div>
                     <div class="inv-detalle">
                       <span class="inv-detalle-label">Dirección</span>
-                      <span class="inv-detalle-valor inv-detalle-valor--sm" id="invDireccion">Ave. Campeche casi esquina con Guadalupe Victoria #166, Col. San Benito, Hermosillo, Sonora</span>
+                      <span class="inv-detalle-valor inv-detalle-valor--sm" id="prevDireccion">Ave. Campeche casi esquina con Guadalupe Victoria #166, Col. San Benito, Hermosillo, Sonora</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <p class="inv-footer">Tu presencia hará este día inolvidable</p>
+              <p class="inv-aviso-uso">Este código QR es de un solo uso y es tu único pase de acceso. No lo compartas.</p>
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Contador (NO se incluye en la descarga) -->
-      <div id="contadorInvitacion" class="contador-card">
-        <p class="contador-kicker">Faltan</p>
-        <div class="contador-grid" aria-live="polite">
-          <div class="contador-item">
-            <span class="contador-num" id="countDias">--</span>
-            <span class="contador-label">Días</span>
-          </div>
-          <div class="contador-item">
-            <span class="contador-num" id="countHoras">--</span>
-            <span class="contador-label">Horas</span>
-          </div>
-          <div class="contador-item">
-            <span class="contador-num" id="countMinutos">--</span>
-            <span class="contador-label">Min</span>
-          </div>
-          <div class="contador-item">
-            <span class="contador-num" id="countSegundos">--</span>
-            <span class="contador-label">Seg</span>
-          </div>
-        </div>
-        <p class="contador-fecha">16 de enero de 2027 · 9:00 PM</p>
-        <p id="contadorMensaje" class="contador-mensaje oculto">¡Hoy es el gran día!</p>
-      </div>
-
-      <button id="btnDescargar" class="btn" style="margin-top:14px;">
-        Descargar invitación con QR (PNG)
-      </button>
-      <p class="nota-descarga">Se descarga la invitación digital con tu QR (sin el contador).<br><strong>Si falla la descarga, toma captura de pantalla a tu invitación.</strong></p>
-    </section>
-
-    <!-- PASO 3: Respuesta registrada (declinado) -->
-    <section id="vistaDeclinado" class="card oculto">
-      <p class="subtitulo">Invitación</p>
-      <h2 class="nombre-xv" style="font-size:2.4rem;">Mis XV Años</h2>
-      <div class="mensaje-declinado">
-        <div class="mensaje-declinado-icono" aria-hidden="true">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#c5a059" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
-          </svg>
-        </div>
-        <p class="mensaje-declinado-titulo">Gracias por avisarnos</p>
-        <p id="textoDeclinado" class="mensaje-declinado-texto">
-          Lamentamos que no puedas acompañarnos, gracias por avisar. Tu cariño siempre estará presente en este día tan especial.
-        </p>
-        <p class="mensaje-declinado-nota">Ya registraste tu respuesta. Este enlace era de un solo uso.</p>
       </div>
     </section>
 
   </main>
 
-  <!-- Toast / modal de avisos -->
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="js/config.js"></script>
-  <script src="js/invitacion.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

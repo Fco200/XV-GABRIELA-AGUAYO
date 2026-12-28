@@ -1,16 +1,20 @@
-const CACHE_NAME = 'xv-gabriela-v1';
+const CACHE_NAME = 'xv-gabriela-v2';
 const APP_SHELL = [
   './',
   './index.html',
+  './boleto.html',
   './escaner.html',
   './admin.html',
   './css/styles.css',
   './js/config.js',
-  './js/invitacion.js',
+  './js/utils.js',
+  './js/app.js',
+  './js/boleto.js',
   './js/escaner.js',
   './js/admin.js',
   './manifest.webmanifest',
-  './assets/icon.svg'
+  './assets/icon.svg',
+  './assets/invitacion-bg.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,7 +38,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Para navegación: network-first (para ver cambios), fallback a cache
+  // Navegación: network-first (siempre ver cambios), fallback a caché
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -48,22 +52,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Para assets mismos-origen: cache-first, luego red
+  // Assets mismos-origen: network-first para JS/CSS/HTML (evita código viejo en caché)
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((response) => {
+      fetch(event.request)
+        .then((response) => {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
           return response;
-        });
-      })
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
 
-  // CDN / externos: network-first con fallback a cache
+  // CDN / externos: network-first con fallback a caché
   event.respondWith(
     fetch(event.request)
       .then((response) => {

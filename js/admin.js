@@ -1,9 +1,23 @@
-const cuerpoTabla = document.getElementById('cuerpoTabla');
-const filtroTabla = document.getElementById('filtroTabla');
-const LIMITE = typeof LIMITE_INVITACIONES !== 'undefined' ? LIMITE_INVITACIONES : 100;
-let registros = [];
+/* ==========================================================================
+   PANEL DE ADMINISTRACIÓN (admin.html)
+   Consulta public.invitados, muestra métricas/filtros y permite gestionar
+   pases (borrar pase, generar nuevo QR, borrar invitado) y exportar CSV.
+   ========================================================================== */
 
-// PWA install
+const cuerpoTabla = document.getElementById('cuerpoTabla');
+const buscador = document.getElementById('buscador');
+const botonesFiltro = Array.from(document.querySelectorAll('.btn-filtro'));
+const modalConfirmOverlay = document.getElementById('modalConfirmOverlay');
+const confirmTitulo = document.getElementById('confirmTitulo');
+const confirmTexto = document.getElementById('confirmTexto');
+const confirmAceptar = document.getElementById('confirmAceptar');
+const confirmCancelar = document.getElementById('confirmCancelar');
+
+let registros = [];
+let filtroActual = 'todos';
+let resolverConfirmacion = null;
+
+/* -------------------- PWA (instalación) -------------------- */
 let deferredInstallPrompt = null;
 const btnInstalarApp = document.getElementById('btnInstalarApp');
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -12,17 +26,16 @@ const esStandalone = window.matchMedia('(display-mode: standalone)').matches || 
 function mostrarBotonInstalar() {
   if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
 }
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   mostrarBotonInstalar();
 });
-
-if (esIOS && !esStandalone) {
-  mostrarBotonInstalar();
-}
-
+if (esIOS && !esStandalone) mostrarBotonInstalar();
+window.addEventListener('appinstalled', () => {
+  if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
+  mostrarToast('Aplicación instalada correctamente.', 'ok');
+});
 if (btnInstalarApp) {
   btnInstalarApp.addEventListener('click', async () => {
     if (deferredInstallPrompt) {
@@ -33,84 +46,77 @@ if (btnInstalarApp) {
       return;
     }
     if (esIOS) {
-      mostrarToast('En iPhone: en Safari toca Compartir (↑) y luego "Agregar a pantalla de inicio".', 'info');
+      mostrarToast('En iPhone: toca Compartir y luego "Agregar a pantalla de inicio".', 'info');
       return;
     }
     mostrarToast('Usa el menú del navegador: "Instalar app" o "Agregar a pantalla de inicio".', 'info');
   });
 }
-window.addEventListener('appinstalled', () => {
-  if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
-  mostrarToast('Aplicación instalada.', 'ok');
-});
 
-function mostrarToast(mensaje, tipo = 'info') {
-  const contenedor = document.getElementById('toastContainer');
-  const toast = document.createElement('div');
-  toast.className = `toast toast--${tipo}`;
-  toast.innerHTML = `
-    <span class="toast-icono">${tipo === 'error' ? '!' : tipo === 'ok' ? '✓' : 'i'}</span>
-    <span class="toast-texto">${escapeHtml(mensaje)}</span>
-  `;
-  contenedor.appendChild(toast);
-  requestAnimationFrame(() => toast.classList.add('toast--visible'));
-  setTimeout(() => {
-    toast.classList.remove('toast--visible');
-    setTimeout(() => toast.remove(), 300);
-  }, 3800);
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function pedirConfirmacion({ titulo, texto, textoAceptar = 'Eliminar' }) {
-  const modal = document.getElementById('modalConfirm');
-  const tituloEl = document.getElementById('confirmTitulo');
-  const textoEl = document.getElementById('confirmTexto');
-  const btnCancelar = document.getElementById('confirmCancelar');
-  const btnAceptar = document.getElementById('confirmAceptar');
-
-  // Fallback si el navegador no soporta <dialog>
-  if (!modal || typeof modal.showModal !== 'function') {
-    return Promise.resolve(window.confirm(`${titulo}\n\n${texto}`));
-  }
-
-  tituloEl.textContent = titulo;
-  textoEl.textContent = texto;
-  btnAceptar.textContent = textoAceptar;
+/* -------------------- Confirmación visual -------------------- */
+function pedirConfirmacion({ titulo, texto, textoAceptar = 'Confirmar', peligro = true }) {
+  confirmTitulo.textContent = titulo;
+  confirmTexto.textContent = texto;
+  confirmAceptar.textContent = textoAceptar;
+  confirmAceptar.classList.toggle('btn-peligro', peligro);
+  modalConfirmOverlay.classList.add('visible');
+  modalConfirmOverlay.setAttribute('aria-hidden', 'false');
 
   return new Promise((resolve) => {
-    const limpiar = (resultado) => {
-      btnCancelar.removeEventListener('click', onCancel);
-      btnAceptar.removeEventListener('click', onOk);
-      modal.removeEventListener('cancel', onCancel);
-      try { modal.close(); } catch (_) {}
-      resolve(resultado);
-    };
-    const onCancel = (e) => { e.preventDefault?.(); limpiar(false); };
-    const onOk = () => limpiar(true);
-
-    btnCancelar.addEventListener('click', onCancel);
-    btnAceptar.addEventListener('click', onOk);
-    modal.addEventListener('cancel', onCancel);
-    modal.showModal();
+    resolverConfirmacion = resolve;
   });
+}
+
+function cerrarConfirmacion(resultado) {
+  if (!resolverConfirmacion) return;
+  const resolver = resolverConfirmacion;
+  resolverConfirmacion = null;
+  modalConfirmOverlay.classList.remove('visible');
+  modalConfirmOverlay.setAttribute('aria-hidden', 'true');
+  resolver(resultado);
+}
+
+confirmAceptar.addEventListener('click', () => cerrarConfirmacion(true));
+confirmCancelar.addEventListener('click', () => cerrarConfirmacion(false));
+modalConfirmOverlay.addEventListener('click', (e) => {
+  if (e.target === modalConfirmOverlay) cerrarConfirmacion(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && resolverConfirmacion) cerrarConfirmacion(false);
+});
+
+/* -------------------- Datos y métricas -------------------- */
+/** Estado derivado de token_qr / usado / estado del esquema. */
+function estadoDeRegistro(r) {
+  if (!r.token_qr) return 'sin-pase';
+  if (r.usado === true || r.estado === 'ingresado') return 'ingresado';
+  return 'pendiente';
+}
+
+function etiquetaEstado(r) {
+  const estado = estadoDeRegistro(r);
+  if (estado === 'sin-pase') return 'Sin pase';
+  if (estado === 'ingresado') return 'Ingresó';
+  return 'Pendiente';
+}
+
+function claseEstado(r) {
+  const estado = estadoDeRegistro(r);
+  if (estado === 'sin-pase') return 'badge-sin-pase';
+  if (estado === 'ingresado') return 'badge-ingreso';
+  return 'badge-pendiente';
 }
 
 async function cargarPanel() {
   const { data, error } = await supabaseClient
     .from('invitados')
-    .select('*')
-    .order('creado_en', { ascending: false });
+    .select('id, tipo, apellido_familia, pases_asignados, telefono, token_qr, estado, usado, fecha_uso, created_at')
+    .order('created_at', { ascending: false });
 
   if (error) {
-    cuerpoTabla.innerHTML = `<tr><td colspan="6">Error al cargar: ${escapeHtml(error.message)}</td></tr>`;
+    console.error('Error al cargar invitados:', error);
+    cuerpoTabla.innerHTML = `<tr><td class="tabla-vacia" colspan="6">Error al cargar: ${escapeHtml(error.message)}</td></tr>`;
+    mostrarToast('No se pudo cargar el panel. Revisa la conexión o permisos RLS.', 'error');
     return;
   }
 
@@ -120,82 +126,173 @@ async function cargarPanel() {
 }
 
 function actualizarMetricas() {
-  const confirmados = registros.filter(r => (r.estado || 'confirmado') !== 'declinado');
-  const declinados = registros.filter(r => r.estado === 'declinado');
-  const totalFamilias = confirmados.length;
-  const totalPersonas = confirmados.reduce((acc, r) => acc + (r.pases_asignados || 0), 0);
-  const ingresados = confirmados.filter(r => r.usado).reduce((acc, r) => acc + (r.pases_asignados || 0), 0);
+  const totalInvitados = registros.length;
+  const totalPases = registros.reduce((acc, r) => acc + (Number(r.pases_asignados) || 0), 0);
+  const ingresados = registros.filter((r) => estadoDeRegistro(r) === 'ingresado').length;
+  const pendientes = registros.filter((r) => estadoDeRegistro(r) === 'pendiente').length;
+  const sinPase = registros.filter((r) => estadoDeRegistro(r) === 'sin-pase').length;
 
-  document.getElementById('mFamilias').textContent = totalFamilias;
-  document.getElementById('mPersonas').textContent = totalPersonas;
+  document.getElementById('mTotalInvitados').textContent = totalInvitados;
+  document.getElementById('mTotalPases').textContent = totalPases;
+  document.getElementById('mPendientes').textContent = pendientes;
   document.getElementById('mIngresados').textContent = ingresados;
-  document.getElementById('mPendientes').textContent = Math.max(0, totalPersonas - ingresados);
-
-  const cupoEl = document.getElementById('mCupo');
-  if (cupoEl) cupoEl.textContent = `${totalFamilias}/${LIMITE}`;
-  const cupoNota = document.getElementById('mCupoNota');
-  if (cupoNota) {
-    const disponibles = Math.max(0, LIMITE - totalFamilias);
-    cupoNota.textContent = disponibles > 0
-      ? `Disponibles: ${disponibles} de ${LIMITE}`
-      : `Cupo completo (${LIMITE})`;
-  }
-
-  // Mostrar declinados como nota en el título de familias si existe
-  const cardFamilias = document.getElementById('mFamilias').closest('.metrica');
-  if (cardFamilias) {
-    let nota = cardFamilias.querySelector('.nota-metrica');
-    if (!nota) {
-      nota = document.createElement('small');
-      nota.className = 'nota-metrica';
-      nota.style.display = 'block';
-      nota.style.marginTop = '4px';
-      nota.style.fontSize = '0.72rem';
-      nota.style.color = '#8a6a62';
-      cardFamilias.appendChild(nota);
-    }
-    nota.textContent = declinados.length > 0 ? `${declinados.length} declinaron` : '';
-  }
+  document.getElementById('mSinPase').textContent = sinPase;
 }
 
 function renderTabla() {
-  const q = filtroTabla.value.trim().toLowerCase();
-  const lista = registros.filter(r =>
-    `${r.apellido_familia || ''} ${r.nombre_contacto || ''}`.toLowerCase().includes(q)
-  );
+  const q = buscador.value.trim().toLowerCase();
+  const lista = registros.filter((r) => {
+    const coincideNombre = (r.apellido_familia || '').toLowerCase().includes(q);
+    const coincideFiltro = filtroActual === 'todos' || estadoDeRegistro(r) === filtroActual;
+    return coincideNombre && coincideFiltro;
+  });
 
   if (!lista.length) {
-    cuerpoTabla.innerHTML = '<tr><td colspan="6">Sin registros.</td></tr>';
+    cuerpoTabla.innerHTML = '<tr><td class="tabla-vacia" colspan="6">No hay invitados que coincidan con la búsqueda.</td></tr>';
     return;
   }
 
-  cuerpoTabla.innerHTML = lista.map(r => {
-    const esDeclinado = r.estado === 'declinado';
-    const estadoTexto = esDeclinado ? 'Declinó' : (r.usado ? 'Ingresó' : 'Pendiente');
-    const estadoClase = esDeclinado ? 'estado-no' : (r.usado ? 'estado-ok' : 'estado-pend');
-    const qrBtn = esDeclinado
-      ? '<span style="color:#999;font-size:0.78rem;">—</span>'
-      : `<button class="btn btn-secundario" style="width:auto;padding:5px 10px;margin:0;font-size:0.78rem;" data-accion="verqr" data-familia="${escapeHtml(r.apellido_familia || '')}" data-token="${escapeHtml(r.token_qr || '')}">Ver QR</button>`;
+  cuerpoTabla.innerHTML = lista.map((r) => {
+    const id = escapeHtml(r.id);
+    const nombre = escapeHtml(r.apellido_familia || '—');
+    const tipo = r.tipo === 'amigo' ? 'Amigo' : 'Familia';
+    const badgeTipo = r.tipo === 'amigo' ? 'badge-amigo' : 'badge-familia';
+    const pases = escapeHtml(r.pases_asignados ?? 0);
+    const telefono = escapeHtml(r.telefono || '—');
+    const enlace = construirEnlaceBoleto(r.token_qr);
+    const tienePase = !!r.token_qr;
+    const fechaUsoHtml = (r.usado === true || r.estado === 'ingresado') && r.fecha_uso
+      ? `<span class="fecha-uso">${escapeHtml(formatearFechaHora(r.fecha_uso))}</span>`
+      : '';
 
     return `
-    <tr>
-      <td><strong>Familia ${escapeHtml(r.apellido_familia || '—')}</strong></td>
-      <td>${escapeHtml(r.nombre_contacto || '—')}</td>
-      <td>${escapeHtml(r.pases_asignados ?? 0)}</td>
-      <td class="${estadoClase}">${estadoTexto}</td>
-      <td>${qrBtn}</td>
-      <td>
-        <button class="btn" style="width:auto;padding:5px 10px;margin:0;font-size:0.74rem;background:linear-gradient(135deg,#b85c5c,#8b3a3a);box-shadow:none;" data-accion="eliminar" data-id="${escapeHtml(r.id)}" data-familia="${escapeHtml(r.apellido_familia || '')}">Eliminar</button>
-      </td>
-    </tr>
-  `;
+      <tr>
+        <td><span class="badge ${badgeTipo}">${tipo}</span></td>
+        <td><strong>${nombre}</strong></td>
+        <td>${pases}</td>
+        <td>${telefono}</td>
+        <td>
+          <span class="badge ${claseEstado(r)}">${etiquetaEstado(r)}</span>
+          ${fechaUsoHtml}
+        </td>
+        <td class="celda-acciones">
+          <button type="button" class="btn-tabla" data-accion="copiar" data-id="${id}" ${tienePase ? '' : 'disabled title="Sin pase asignado"'}>Copiar enlace</button>
+          <button type="button" class="btn-tabla btn-tabla--wa" data-accion="whatsapp" data-id="${id}" ${tienePase ? '' : 'disabled title="Sin pase asignado"'}>WhatsApp</button>
+          ${tienePase
+            ? `<a class="btn-tabla" href="${escapeHtml(enlace)}" target="_blank" rel="noopener noreferrer">Ver boleto</a>`
+            : `<button type="button" class="btn-tabla" disabled title="Sin pase asignado">Ver boleto</button>`
+          }
+          ${tienePase
+            ? `<button type="button" class="btn-tabla btn-tabla--peligro" data-accion="borrar-pase" data-id="${id}">Borrar pase</button>`
+            : `<button type="button" class="btn-tabla btn-tabla--nuevo" data-accion="nuevo-qr" data-id="${id}">Generar nuevo QR</button>`
+          }
+          <button type="button" class="btn-tabla btn-tabla--peligro" data-accion="borrar-invitado" data-id="${id}">Borrar invitado</button>
+        </td>
+      </tr>
+    `;
   }).join('');
 }
 
-async function eliminarRegistro(id, familia) {
+function obtenerPorId(id) {
+  return registros.find((r) => r.id === id) || null;
+}
+
+/* -------------------- Acciones sobre registros -------------------- */
+async function copiarEnlace(id) {
+  const r = obtenerPorId(id);
+  if (!r?.token_qr) return;
+  const enlace = construirEnlaceBoleto(r.token_qr);
+  try {
+    const ok = await copiarAlPortapapeles(enlace);
+    mostrarToast(ok ? `Enlace de ${r.apellido_familia} copiado.` : 'No se pudo copiar el enlace.', ok ? 'ok' : 'error');
+  } catch (err) {
+    console.error(err);
+    mostrarToast('No se pudo copiar el enlace.', 'error');
+  }
+}
+
+function enviarWhatsApp(id) {
+  const r = obtenerPorId(id);
+  if (!r?.token_qr) return;
+  abrirWhatsApp({
+    telefono: r.telefono,
+    nombre: r.apellido_familia,
+    tipo: r.tipo,
+    pases: r.pases_asignados,
+    enlace: construirEnlaceBoleto(r.token_qr)
+  });
+}
+
+async function borrarPase(id) {
+  const r = obtenerPorId(id);
+  if (!r) return;
+
   const ok = await pedirConfirmacion({
-    titulo: 'Eliminar registro',
-    texto: `¿Seguro que deseas eliminar a la Familia ${familia}? Esta acción no se puede deshacer.`,
+    titulo: 'Borrar pase',
+    texto: `Se revocará el QR de ${r.apellido_familia}. El invitado quedará "Sin pase" y su enlace dejará de funcionar. ¿Continuar?`,
+    textoAceptar: 'Sí, borrar pase'
+  });
+  if (!ok) return;
+
+  const { error } = await supabaseClient
+    .from('invitados')
+    .update({
+      token_qr: null,
+      usado: false,
+      fecha_uso: null,
+      estado: 'confirmado'
+    })
+    .eq('id', id);
+
+  if (error) {
+    console.error('Error al borrar pase:', error);
+    mostrarToast('No se pudo borrar el pase. Revisa permisos/RLS.', 'error');
+    return;
+  }
+
+  mostrarToast(`Pase de ${r.apellido_familia} revocado.`, 'ok');
+  await cargarPanel();
+}
+
+async function generarNuevoQR(id) {
+  const r = obtenerPorId(id);
+  if (!r) return;
+
+  const ok = await pedirConfirmacion({
+    titulo: 'Generar nuevo QR',
+    texto: `Se asignará un nuevo código QR de un solo uso a ${r.apellido_familia}. ¿Continuar?`,
+    textoAceptar: 'Generar QR',
+    peligro: false
+  });
+  if (!ok) return;
+
+  const { error } = await supabaseClient
+    .from('invitados')
+    .update({
+      token_qr: crypto.randomUUID(),
+      usado: false,
+      fecha_uso: null,
+      estado: 'confirmado'
+    })
+    .eq('id', id);
+
+  if (error) {
+    console.error('Error al generar nuevo QR:', error);
+    mostrarToast('No se pudo generar el nuevo QR. Revisa permisos/RLS.', 'error');
+    return;
+  }
+
+  mostrarToast(`Nuevo QR generado para ${r.apellido_familia}.`, 'ok');
+  await cargarPanel();
+}
+
+async function borrarInvitado(id) {
+  const r = obtenerPorId(id);
+  if (!r) return;
+
+  const ok = await pedirConfirmacion({
+    titulo: 'Borrar invitado',
+    texto: `Se eliminará definitivamente a ${r.apellido_familia} y su pase de la base de datos. Esta acción no se puede deshacer.`,
     textoAceptar: 'Sí, eliminar'
   });
   if (!ok) return;
@@ -206,87 +303,64 @@ async function eliminarRegistro(id, familia) {
     .eq('id', id);
 
   if (error) {
-    console.error(error);
-    mostrarToast('No se pudo eliminar el registro. Revisa permisos/RLS en Supabase.', 'error');
+    console.error('Error al borrar invitado:', error);
+    mostrarToast('No se pudo eliminar el invitado. Revisa permisos/RLS.', 'error');
     return;
   }
 
-  mostrarToast('Registro eliminado correctamente.', 'ok');
+  mostrarToast(`Invitado ${r.apellido_familia} eliminado.`, 'ok');
   await cargarPanel();
 }
-
-async function eliminarTodos() {
-  if (!registros.length) {
-    mostrarToast('No hay registros para eliminar.', 'info');
-    return;
-  }
-
-  const ok = await pedirConfirmacion({
-    titulo: 'Eliminar todos los registros',
-    texto: `Vas a eliminar ${registros.length} registro(s) de la base de datos. Esta acción no se puede deshacer.`,
-    textoAceptar: 'Eliminar todo'
-  });
-  if (!ok) return;
-
-  // Borrado por IDs cargados para evitar borrar por filtro amplio accidental
-  const ids = registros.map(r => r.id).filter(Boolean);
-  const { error } = await supabaseClient
-    .from('invitados')
-    .delete()
-    .in('id', ids);
-
-  if (error) {
-    console.error(error);
-    mostrarToast('No se pudieron eliminar todos los registros. Revisa permisos/RLS.', 'error');
-    return;
-  }
-
-  mostrarToast('Todos los registros fueron eliminados.', 'ok');
-  await cargarPanel();
-}
-
-window.verQr = (familia, token) => {
-  document.getElementById('modalTitulo').textContent = `Familia ${familia}`;
-  document.getElementById('modalToken').textContent = token;
-  QRCode.toCanvas(document.getElementById('modalCanvas'), token, { width: 200, margin: 2 });
-  document.getElementById('modalQr').showModal();
-};
 
 cuerpoTabla.addEventListener('click', (e) => {
-  const btnQr = e.target.closest('[data-accion="verqr"]');
-  if (btnQr) {
-    window.verQr(btnQr.getAttribute('data-familia') || '', btnQr.getAttribute('data-token') || '');
-    return;
-  }
-  const btnEliminar = e.target.closest('[data-accion="eliminar"]');
-  if (btnEliminar) {
-    eliminarRegistro(btnEliminar.getAttribute('data-id'), btnEliminar.getAttribute('data-familia') || '');
+  const btn = e.target.closest('[data-accion]');
+  if (!btn || btn.disabled) return;
+  const id = btn.getAttribute('data-id');
+  switch (btn.getAttribute('data-accion')) {
+    case 'copiar': copiarEnlace(id); break;
+    case 'whatsapp': enviarWhatsApp(id); break;
+    case 'borrar-pase': borrarPase(id); break;
+    case 'nuevo-qr': generarNuevoQR(id); break;
+    case 'borrar-invitado': borrarInvitado(id); break;
   }
 });
 
+/* -------------------- Filtros, búsqueda y CSV -------------------- */
+botonesFiltro.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    filtroActual = btn.getAttribute('data-filtro');
+    botonesFiltro.forEach((b) => b.classList.toggle('activo', b === btn));
+    renderTabla();
+  });
+});
+buscador.addEventListener('input', renderTabla);
+document.getElementById('btnRefrescar').addEventListener('click', cargarPanel);
+
 document.getElementById('btnCsv').addEventListener('click', () => {
-  const encabezados = ['Familia', 'Contacto', 'Pases', 'Estado', 'Usado', 'Fecha_Uso', 'Nota', 'Token_QR'];
-  const filas = registros.map(r => [
-    r.apellido_familia,
-    r.nombre_contacto || '',
-    r.pases_asignados,
-    r.estado || (r.usado ? 'confirmado' : 'confirmado'),
-    r.usado ? 'SI' : 'NO',
-    r.fecha_uso || '',
-    (r.nota_excepcion || '').replace(/,/g, ' '),
-    r.token_qr
+  if (!registros.length) {
+    mostrarToast('No hay registros para exportar.', 'info');
+    return;
+  }
+  const encabezados = ['Nombre', 'Tipo', 'Pases', 'Teléfono', 'Estado', 'Enlace_Boleto'];
+  const filas = registros.map((r) => [
+    r.apellido_familia || '',
+    r.tipo === 'amigo' ? 'Amigo' : 'Familia',
+    r.pases_asignados ?? 0,
+    r.telefono || '',
+    etiquetaEstado(r),
+    construirEnlaceBoleto(r.token_qr)
   ]);
-  const csv = [encabezados, ...filas].map(f => f.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const csv = [encabezados, ...filas]
+    .map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'invitados_xv.csv';
+  a.download = 'invitados_xv_gabriela_aguayo.csv';
   a.click();
   URL.revokeObjectURL(url);
+  mostrarToast('CSV exportado correctamente.', 'ok');
 });
 
-document.getElementById('btnEliminarTodos').addEventListener('click', eliminarTodos);
-filtroTabla.addEventListener('input', renderTabla);
-document.getElementById('btnRefrescar').addEventListener('click', cargarPanel);
 cargarPanel();

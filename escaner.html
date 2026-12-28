@@ -6,22 +6,25 @@
   <meta name="theme-color" content="#a8c7e7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="XV Gabriela" />
-  <title>Escáner en Puerta — XV Gabriela Aguayo</title>
+  <meta name="apple-mobile-web-app-title" content="XV Escáner" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Escáner de acceso — XV Gabriela Aguayo</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="assets/icon.svg" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { align-items: flex-start; }
-    .wrap-amplio { width: 100%; max-width: 620px; margin: 0 auto; }
-    .topbar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
-    .topbar a { color: var(--dorado-oscuro); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
-    .topbar a:hover { text-decoration: underline; }
-    .topbar-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .wrap-escaner { width: 100%; max-width: 640px; margin: 0 auto; }
+    .escaner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
     .btn-install {
       border: 1px solid #b9cee5;
       background: #f4f8fc;
@@ -48,36 +51,24 @@
     #lector video { width: 100%; height: auto; }
     .estado-camara {
       margin-top: 10px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: #6f625c;
       min-height: 1.2em;
       text-align: center;
     }
-    .fila-manual {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 4px;
-      border-bottom: 1px solid #eee4dc;
-      text-align: left;
-      font-size: 0.85rem;
+    .nota-escaner {
+      font-size: 0.76rem;
+      color: #7a6a62;
+      line-height: 1.6;
+      text-align: center;
+      margin-top: 12px;
     }
-    .fila-manual:last-child { border-bottom: none; }
-    .fila-info { flex: 1; min-width: 0; }
-    .fila-nombre { display: block; color: #3d3330; }
-    .fila-detalle { color: #6f625c; font-size: 0.78rem; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
-    .badge-ok { background: #dcefe4; color: #1f5f3a; }
-    .badge-pend { background: #f8efd2; color: #7d6608; }
-    .badge-no { background: #f5e3e1; color: #8a3a32; }
-    .lista-manual-wrap { max-height: 300px; overflow-y: auto; padding-right: 4px; }
 
-    /* Modal de escaneo */
+    /* Modal grande de resultado */
     .scan-modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(35, 28, 26, 0.5);
+      background: rgba(35, 28, 26, 0.62);
       display: none;
       align-items: center;
       justify-content: center;
@@ -86,56 +77,50 @@
       opacity: 0;
       transition: opacity 0.25s ease;
     }
-    .scan-modal-overlay.visible {
-      display: flex;
-      opacity: 1;
-    }
+    .scan-modal-overlay.visible { display: flex; opacity: 1; }
     .scan-modal {
-      width: min(100%, 460px);
-      border-radius: 18px;
-      padding: 28px 24px 22px;
+      width: min(100%, 520px);
+      border-radius: 20px;
+      padding: 32px 26px 24px;
       text-align: center;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.32);
       border: 1px solid rgba(255,255,255,0.35);
-      transform: translateY(12px) scale(0.98);
+      transform: translateY(14px) scale(0.97);
       transition: transform 0.25s ease;
       position: relative;
       overflow: hidden;
     }
-    .scan-modal-overlay.visible .scan-modal {
-      transform: translateY(0) scale(1);
-    }
+    .scan-modal-overlay.visible .scan-modal { transform: translateY(0) scale(1); }
     .scan-modal--ok {
-      background: linear-gradient(180deg, #effaf3 0%, #e4f3ea 100%);
-      border-color: #9fd3b3;
-      color: #184d31;
+      background: linear-gradient(180deg, #ebfaf1 0%, #ddf2e5 100%);
+      border-color: #8ecba7;
+      color: #164c30;
     }
     .scan-modal--error {
-      background: linear-gradient(180deg, #fbf1f1 0%, #f6e6e6 100%);
-      border-color: #d8a7a7;
-      color: #6f2323;
+      background: linear-gradient(180deg, #fdf0f0 0%, #f8e0e0 100%);
+      border-color: #d99a9a;
+      color: #6f1f1f;
     }
     .scan-modal--warn {
-      background: linear-gradient(180deg, #fffaf0 0%, #fbf3db 100%);
-      border-color: #ecd58f;
-      color: #6f5a12;
+      background: linear-gradient(180deg, #fff9eb 0%, #fbefce 100%);
+      border-color: #e3c174;
+      color: #6b4f0c;
     }
     .scan-modal-icono {
-      width: 74px;
-      height: 74px;
+      width: 86px;
+      height: 86px;
       border-radius: 50%;
-      margin: 0 auto 12px;
+      margin: 0 auto 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
     }
-    .scan-modal--ok .scan-modal-icono { background: rgba(31, 122, 74, 0.12); border: 1px solid rgba(31, 122, 74, 0.25); }
-    .scan-modal--error .scan-modal-icono { background: rgba(139, 46, 46, 0.1); border: 1px solid rgba(139, 46, 46, 0.22); }
-    .scan-modal--warn .scan-modal-icono { background: rgba(160, 122, 42, 0.1); border: 1px solid rgba(160, 122, 42, 0.22); }
+    .scan-modal--ok .scan-modal-icono { background: rgba(31, 122, 74, 0.14); border: 1px solid rgba(31, 122, 74, 0.3); }
+    .scan-modal--error .scan-modal-icono { background: rgba(139, 46, 46, 0.12); border: 1px solid rgba(139, 46, 46, 0.28); }
+    .scan-modal--warn .scan-modal-icono { background: rgba(160, 122, 42, 0.12); border: 1px solid rgba(160, 122, 42, 0.28); }
     .scan-modal-estado {
-      font-size: 0.72rem;
-      letter-spacing: 2.5px;
+      font-size: 0.76rem;
+      letter-spacing: 2.6px;
       text-transform: uppercase;
       font-weight: 700;
       margin-bottom: 6px;
@@ -143,16 +128,16 @@
     }
     .scan-modal-titulo {
       font-family: 'Cormorant Garamond', serif;
-      font-size: 2.2rem;
+      font-size: 2.5rem;
       line-height: 1.05;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
       font-weight: 700;
     }
     .scan-modal-cuerpo {
-      background: rgba(255,255,255,0.55);
-      border: 1px solid rgba(0,0,0,0.06);
+      background: rgba(255,255,255,0.62);
+      border: 1px solid rgba(0,0,0,0.07);
       border-radius: 12px;
-      padding: 14px 14px;
+      padding: 14px 16px;
       text-align: left;
       margin-bottom: 16px;
     }
@@ -160,92 +145,45 @@
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      padding: 7px 0;
-      border-bottom: 1px dashed rgba(0,0,0,0.1);
-      font-size: 0.88rem;
+      padding: 9px 0;
+      border-bottom: 1px dashed rgba(0,0,0,0.12);
+      font-size: 0.94rem;
       line-height: 1.45;
     }
     .scan-dato:last-child { border-bottom: none; }
-    .scan-dato-label { color: inherit; opacity: 0.78; font-weight: 500; }
+    .scan-dato-label { opacity: 0.8; font-weight: 500; }
     .scan-dato-valor { font-weight: 700; text-align: right; color: inherit; }
     .scan-modal-mensaje {
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       line-height: 1.65;
-      margin: 6px 0 16px;
+      margin: 6px 0 18px;
       padding: 0 4px;
+      font-weight: 500;
     }
     .scan-modal .btn {
       margin-top: 4px;
-      max-width: 280px;
+      max-width: 320px;
       margin-left: auto;
       margin-right: auto;
+      font-size: 0.95rem;
     }
     .scan-modal--ok .btn { background: linear-gradient(135deg, #2e8b5b, #1f6a45); box-shadow: 0 4px 14px rgba(31,106,69,0.25); }
     .scan-modal--error .btn { background: linear-gradient(135deg, #a34a4a, #7e2f2f); box-shadow: 0 4px 14px rgba(126,47,47,0.22); }
     .scan-modal--warn .btn { background: linear-gradient(135deg, #c8a24a, #9c7a2e); box-shadow: 0 4px 14px rgba(156,122,46,0.22); }
-
-    /* Modal de confirmación manual */
-    .manual-modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(35, 28, 26, 0.5);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 5000;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-    .manual-modal-overlay.visible { display: flex; opacity: 1; }
-    .manual-modal {
-      width: min(100%, 440px);
-      background: #fffaf7;
-      border: 1px solid #dccdb9;
-      border-radius: 16px;
-      padding: 26px 22px 20px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-      transform: translateY(10px) scale(0.98);
-      transition: transform 0.25s ease;
-    }
-    .manual-modal-overlay.visible .manual-modal { transform: translateY(0) scale(1); }
-    .manual-modal-titulo {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 1.8rem;
-      color: #3d3330;
-      margin-bottom: 6px;
-      text-align: center;
-    }
-    .manual-modal-texto {
-      font-size: 0.84rem;
-      color: #5f534e;
-      line-height: 1.65;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-    .manual-modal-acciones {
-      display: flex;
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .manual-modal-acciones .btn { margin-top: 0; flex: 1; }
-    .manual-modal .campo { margin-bottom: 10px; }
+    .oculto { display: none !important; }
   </style>
 </head>
 <body>
-  <main class="wrap-amplio">
-    <div class="topbar">
-      <a href="index.html">← Invitación</a>
-      <div class="topbar-acciones">
-        <button id="btnInstalarApp" class="btn-install oculto" type="button" title="Instalar app">Instalar app</button>
-        <a href="admin.html">Panel Admin →</a>
+  <main class="wrap-escaner">
+    <div class="escaner-header">
+      <div>
+        <p class="subtitulo" style="margin-bottom:2px;">Control de acceso</p>
+        <h1 class="nombre-xv" style="font-size:2rem; margin-bottom:0;">Puerta · Gabriela Aguayo</h1>
       </div>
+      <button id="btnInstalarApp" class="btn-install oculto" type="button">Instalar app</button>
     </div>
 
     <section class="card">
-      <p class="subtitulo">Control de Acceso</p>
-      <h1 class="nombre-xv" style="font-size:2rem; margin-bottom:14px;">Puerta — Gabriela Aguayo</h1>
-
       <div class="scanner-acciones">
         <button id="btnIniciarCamara" class="btn" type="button">Activar cámara</button>
         <button id="btnDetenerCamara" class="btn btn-secundario" type="button">Detener</button>
@@ -253,71 +191,26 @@
 
       <div id="lector"></div>
       <p id="estadoCamara" class="estado-camara">Cámara inactiva.</p>
-    </section>
-
-    <!-- Excepción manual protegida por PIN -->
-    <section class="card" style="margin-top:18px; text-align:left;">
-      <h2 class="titulo-xv" style="font-size:1.6rem; margin-bottom:4px; text-align:center;">Excepción manual (PIN)</h2>
-      <p style="font-size:0.8rem; color:#6f625c; margin-bottom:14px; text-align:center; line-height:1.6;">
-        Úsalo solo si un invitado confirmado no puede mostrar su QR.
-      </p>
-      <div class="campo">
-        <label for="pinPuerta">PIN de staff</label>
-        <input type="password" id="pinPuerta" placeholder="Ej. 2005" autocomplete="off" />
-      </div>
-      <div class="campo">
-        <label for="buscarFamiliaManual">Buscar por apellido de familia</label>
-        <input type="text" id="buscarFamiliaManual" placeholder="Escribe para filtrar..." autocomplete="off" />
-      </div>
-      <div id="listaManual" class="lista-manual-wrap"></div>
+      <p class="nota-escaner">Acepta el código QR del pase o el enlace completo del boleto. Cada pase es de un solo uso.</p>
     </section>
   </main>
 
-  <!-- Modal de resultado de escaneo -->
+  <!-- Modal grande de resultado (sin alert() nativo) -->
   <div id="scanModalOverlay" class="scan-modal-overlay" aria-hidden="true">
     <div id="scanModal" class="scan-modal scan-modal--warn" role="dialog" aria-modal="true" aria-labelledby="scanModalTitulo">
       <div id="scanModalIcono" class="scan-modal-icono"></div>
       <p id="scanModalEstado" class="scan-modal-estado">Resultado</p>
-      <h2 id="scanModalTitulo" class="scan-modal-titulo">Título</h2>
+      <h2 id="scanModalTitulo" class="scan-modal-titulo">—</h2>
       <div id="scanModalCuerpo" class="scan-modal-cuerpo"></div>
       <p id="scanModalMensaje" class="scan-modal-mensaje oculto"></p>
       <button id="scanModalBtn" type="button" class="btn">Listo / Escanear siguiente</button>
     </div>
   </div>
 
-  <!-- Modal de confirmación manual -->
-  <div id="manualModalOverlay" class="manual-modal-overlay" aria-hidden="true">
-    <div class="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manualModalTitulo">
-      <h3 id="manualModalTitulo" class="manual-modal-titulo">Confirmar acceso manual</h3>
-      <p id="manualModalTexto" class="manual-modal-texto"></p>
-      <div class="campo">
-        <label for="manualNota">Motivo (opcional)</label>
-        <input type="text" id="manualNota" placeholder="Ej. No traía su celular" />
-      </div>
-      <div class="manual-modal-acciones">
-        <button id="manualModalCancelar" type="button" class="btn btn-secundario">Cancelar</button>
-        <button id="manualModalConfirmar" type="button" class="btn">Autorizar ingreso</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal para ver QR del invitado -->
-  <div id="qrModalOverlay" class="manual-modal-overlay" aria-hidden="true">
-    <div class="manual-modal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitulo" style="text-align:center;">
-      <p class="subtitulo" style="margin-bottom:4px;">Invitación registrada</p>
-      <h3 id="qrModalTitulo" class="manual-modal-titulo" style="margin-bottom:4px;">Familia</h3>
-      <p id="qrModalSub" class="manual-modal-texto" style="margin-bottom:10px;"></p>
-      <div style="display:flex; justify-content:center; margin:10px auto 8px;">
-        <div id="qrModalCanvas" style="padding:10px; background:#fff; border:1px solid #c5a059; box-shadow:0 0 0 4px #fcfaf7, 0 0 0 5px rgba(168,199,231,0.65);"></div>
-      </div>
-      <p id="qrModalToken" style="font-size:0.68rem; color:#7a6a62; word-break:break-all; line-height:1.5; margin:8px 0 0;"></p>
-      <button id="qrModalCerrar" type="button" class="btn" style="margin-top:14px; max-width:220px;">Cerrar</button>
-    </div>
-  </div>
-
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
   <script src="js/escaner.js"></script>
 </body>
 </html>

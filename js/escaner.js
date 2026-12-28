@@ -1,8 +1,13 @@
+/* ==========================================================================
+   ESCÁNER DE ACCESO DE UN SOLO USO (escaner.html)
+   Acepta el token_qr directo o una URL con ?token=...
+   Toda validación se delega a la RPC atómica: registrar_entrada_qr(p_token).
+   ========================================================================== */
+
 const btnIniciar = document.getElementById('btnIniciarCamara');
 const btnDetener = document.getElementById('btnDetenerCamara');
-const buscarManual = document.getElementById('buscarFamiliaManual');
-const listaManual = document.getElementById('listaManual');
 const estadoCamara = document.getElementById('estadoCamara');
+const btnInstalarApp = document.getElementById('btnInstalarApp');
 
 const scanModalOverlay = document.getElementById('scanModalOverlay');
 const scanModal = document.getElementById('scanModal');
@@ -13,90 +18,43 @@ const scanModalCuerpo = document.getElementById('scanModalCuerpo');
 const scanModalMensaje = document.getElementById('scanModalMensaje');
 const scanModalBtn = document.getElementById('scanModalBtn');
 
-const manualModalOverlay = document.getElementById('manualModalOverlay');
-const manualModalTexto = document.getElementById('manualModalTexto');
-const manualNota = document.getElementById('manualNota');
-const manualModalCancelar = document.getElementById('manualModalCancelar');
-const manualModalConfirmar = document.getElementById('manualModalConfirmar');
-
-const btnInstalarApp = document.getElementById('btnInstalarApp');
-const qrModalOverlay = document.getElementById('qrModalOverlay');
-const qrModalTitulo = document.getElementById('qrModalTitulo');
-const qrModalSub = document.getElementById('qrModalSub');
-const qrModalCanvas = document.getElementById('qrModalCanvas');
-const qrModalToken = document.getElementById('qrModalToken');
-const qrModalCerrar = document.getElementById('qrModalCerrar');
-
 let html5QrCode = null;
-let bloqueado = false;
-let invitadosCache = [];
 let camaraActiva = false;
-let accionManualPendiente = null;
-
-/* -------------------- Utilidades -------------------- */
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function formatearFechaHora(valor) {
-  if (!valor) return '—';
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return String(valor);
-  return fecha.toLocaleString('es-MX', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
-}
-
-function normalizarTexto(str) {
-  return (str || '')
-    .toString()
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-function mostrarToast(mensaje, tipo = 'info') {
-  const contenedor = document.getElementById('toastContainer');
-  const toast = document.createElement('div');
-  toast.className = `toast toast--${tipo}`;
-  toast.innerHTML = `
-    <span class="toast-icono">${tipo === 'error' ? '!' : tipo === 'ok' ? '✓' : 'i'}</span>
-    <span class="toast-texto">${escapeHtml(mensaje)}</span>
-  `;
-  contenedor.appendChild(toast);
-  requestAnimationFrame(() => toast.classList.add('toast--visible'));
-  setTimeout(() => {
-    toast.classList.remove('toast--visible');
-    setTimeout(() => toast.remove(), 3800);
-  }, 3800);
-}
+let pausado = false;
+let bloqueado = false;
 
 function setEstadoCamara(texto) {
-  estadoCamara.textContent = texto;
+  if (estadoCamara) estadoCamara.textContent = texto;
 }
 
-/* -------------------- Modal de escaneo -------------------- */
+/** Extrae el token_qr de un QR que contenga el UUID o la URL completa del boleto. */
+function extraerTokenQR(valor) {
+  const texto = String(valor || '').trim();
+  if (!texto) return '';
+  try {
+    if (/^https?:\/\//i.test(texto)) {
+      return (new URL(texto).searchParams.get('token') || '').trim();
+    }
+  } catch (_) {}
+  const coincide = texto.match(/[?&]token=([^&#\s]+)/i);
+  if (coincide) {
+    try { return decodeURIComponent(coincide[1]).trim(); } catch (_) { return coincide[1].trim(); }
+  }
+  return texto; // token_qr directo
+}
+
+/** Iconos SVG del modal según resultado. */
 function iconoPorTipo(tipo) {
   if (tipo === 'ok') {
-    return '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1f7a4a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>';
+    return '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>';
   }
   if (tipo === 'error') {
-    return '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#8b2e2e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+    return '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
   }
-  return '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#a07a2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4"/><circle cx="12" cy="16" r="0.8" fill="#a07a2a"/></svg>';
+  return '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor"/></svg>';
 }
 
+/** Muestra el modal grande con el resultado del escaneo. */
 function mostrarModalScan({ tipo, estado, titulo, datos = [], mensaje = '', boton = 'Listo / Escanear siguiente' }) {
   scanModal.className = `scan-modal scan-modal--${tipo}`;
   scanModalIcono.innerHTML = iconoPorTipo(tipo);
@@ -104,8 +62,8 @@ function mostrarModalScan({ tipo, estado, titulo, datos = [], mensaje = '', boto
   scanModalTitulo.textContent = titulo;
   scanModalBtn.textContent = boton;
 
-  if (datos.length > 0) {
-    scanModalCuerpo.innerHTML = datos.map(d => `
+  if (datos.length) {
+    scanModalCuerpo.innerHTML = datos.map((d) => `
       <div class="scan-dato">
         <span class="scan-dato-label">${escapeHtml(d.label)}</span>
         <span class="scan-dato-valor">${escapeHtml(d.value)}</span>
@@ -129,11 +87,35 @@ function mostrarModalScan({ tipo, estado, titulo, datos = [], mensaje = '', boto
   scanModalOverlay.setAttribute('aria-hidden', 'false');
 }
 
+async function pausarEscaneo() {
+  try {
+    if (html5QrCode && camaraActiva && !pausado && typeof html5QrCode.pause === 'function') {
+      await html5QrCode.pause(true);
+      pausado = true;
+    }
+  } catch (err) {
+    console.warn('No se pudo pausar el escáner:', err);
+  }
+}
+
+async function reanudarEscaneo() {
+  try {
+    if (html5QrCode && camaraActiva && pausado && typeof html5QrCode.resume === 'function') {
+      await html5QrCode.resume();
+      pausado = false;
+      setEstadoCamara('Cámara activa. Apunta al siguiente código QR.');
+    }
+  } catch (err) {
+    console.warn('No se pudo reanudar el escáner:', err);
+  }
+}
+
 function cerrarModalScan() {
   scanModalOverlay.classList.remove('visible');
   scanModalOverlay.setAttribute('aria-hidden', 'true');
-  // Liberar bloqueo para permitir siguiente escaneo
-  setTimeout(() => { bloqueado = false; }, 250);
+  // Reactiva el escáner para el siguiente invitado
+  bloqueado = false;
+  reanudarEscaneo();
 }
 
 scanModalBtn.addEventListener('click', cerrarModalScan);
@@ -141,87 +123,85 @@ scanModalOverlay.addEventListener('click', (e) => {
   if (e.target === scanModalOverlay) cerrarModalScan();
 });
 
-/* -------------------- Escaneo QR -------------------- */
-function esUuid(valor) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test((valor || '').trim());
-}
-
-async function validarTokenQR(tokenTexto) {
+/* -------------------- Validación atómica vía RPC -------------------- */
+async function procesarEscaneo(valorEscaneado) {
   if (bloqueado) return;
   bloqueado = true;
+  await pausarEscaneo();
 
-  const token = (tokenTexto || '').trim();
+  const token = extraerTokenQR(valorEscaneado);
 
-  if (!esUuid(token)) {
+  if (!token) {
     mostrarModalScan({
       tipo: 'warn',
-      estado: 'Código no reconocido',
-      titulo: 'QR no válido',
-      datos: [],
-      mensaje: 'El código escaneado no corresponde a una invitación válida.',
-      boton: 'Intentar de nuevo'
+      estado: 'INVALIDO',
+      titulo: 'Código QR no válido',
+      mensaje: 'El código escaneado no contiene un pase válido o fue revocado.',
+      boton: 'Escanear siguiente'
     });
     return;
   }
 
   try {
-    const { data, error } = await supabaseClient.rpc('registrar_entrada_qr', {
-      p_token: token
-    });
-
+    // ÚNICA consulta: función RPC atómica de un solo uso
+    const { data, error } = await supabaseClient.rpc('registrar_entrada_qr', { p_token: token });
     if (error) throw error;
 
-    // Caso: acceso permitido
-    if (data.ok) {
-      const fechaEscaneo = data.fecha_uso || new Date().toISOString();
+    const r = data || {};
+    const motivo = r.motivo || (r.ok ? 'OK' : 'INVALIDO');
+    const nombre = r.apellido_familia || '—';
+    const tipo = r.tipo === 'amigo' ? 'Amigo' : 'Familia';
+    const pases = r.pases_asignados ?? '—';
+    const textoPases = `${pases} ${Number(pases) === 1 ? 'persona' : 'personas'}`;
+
+    if (motivo === 'OK' || r.ok === true) {
       mostrarModalScan({
         tipo: 'ok',
-        estado: 'Acceso permitido',
+        estado: 'ACCESO PERMITIDO',
         titulo: 'Bienvenidos',
         datos: [
-          { label: 'Familia', value: `Familia ${data.familia || '—'}` },
-          { label: 'Personas', value: `${data.pases ?? '—'} ${Number(data.pases) === 1 ? 'persona' : 'personas'}` },
-          { label: 'Hora de escaneo', value: formatearFechaHora(fechaEscaneo) }
+          { label: 'Nombre', value: nombre },
+          { label: 'Tipo', value: tipo },
+          { label: 'Pases asignados', value: textoPases },
+          { label: 'Registrado a las', value: formatearFechaHora(r.fecha_uso || new Date().toISOString()) }
         ],
-        mensaje: '',
+        mensaje: 'Pase registrado correctamente. Pueden pasar.',
         boton: 'Listo / Escanear siguiente'
       });
-      await cargarListaManual();
       return;
     }
 
-    // Caso: QR ya usado
-    if (data.fecha_uso) {
+    if (motivo === 'YA_USADO') {
       mostrarModalScan({
         tipo: 'error',
-        estado: 'QR ya utilizado',
-        titulo: 'Acceso denegado',
+        estado: 'ACCESO DENEGADO · YA USADO',
+        titulo: 'Pase ya utilizado',
         datos: [
-          { label: 'Familia', value: data.familia ? `Familia ${data.familia}` : '—' },
-          { label: 'Usado por primera vez', value: formatearFechaHora(data.fecha_uso) }
+          { label: 'Nombre', value: nombre },
+          { label: 'Tipo', value: tipo },
+          { label: 'Pases asignados', value: textoPases },
+          { label: 'Fecha de uso original', value: formatearFechaHora(r.fecha_uso) }
         ],
-        mensaje: 'Este código ya fue registrado anteriormente y no puede volver a usarse.',
-        boton: 'Entendido'
+        mensaje: 'Este código QR ya fue utilizado y no puede volver a ingresar.',
+        boton: 'Entendido / Siguiente'
       });
       return;
     }
 
-    // Caso: declinado / no válido / no encontrado
-    const esDeclinado = (data.mensaje || '').toLowerCase().includes('declin');
+    // INVALIDO (o cualquier otro motivo no reconocido)
     mostrarModalScan({
       tipo: 'warn',
-      estado: esDeclinado ? 'Invitación declinada' : 'Código no válido',
-      titulo: esDeclinado ? 'Sin acceso' : 'QR no válido',
-      datos: data.familia ? [{ label: 'Familia', value: `Familia ${data.familia}` }] : [],
-      mensaje: data.mensaje || 'El código escaneado no corresponde a una invitación válida.',
-      boton: 'Entendido'
+      estado: 'ACCESO DENEGADO · INVALIDO',
+      titulo: 'Código QR no válido',
+      datos: [],
+      mensaje: 'El código QR no corresponde a un pase activo o fue revocado.',
+      boton: 'Entendido / Siguiente'
     });
-
   } catch (err) {
-    console.error(err);
+    console.error('Error en registrar_entrada_qr:', err);
     mostrarModalScan({
-      tipo: 'warn',
-      estado: 'Error de conexión',
+      tipo: 'error',
+      estado: 'ERROR DE CONEXIÓN',
       titulo: 'No se pudo validar',
       datos: [],
       mensaje: 'No se pudo consultar la base de datos. Verifica la conexión e intenta de nuevo.',
@@ -229,6 +209,76 @@ async function validarTokenQR(tokenTexto) {
     });
   }
 }
+
+/* -------------------- Cámara / html5-qrcode -------------------- */
+async function iniciarCamara() {
+  if (!window.isSecureContext && location.hostname !== 'localhost') {
+    mostrarModalScan({
+      tipo: 'warn',
+      estado: 'SE REQUIERE HTTPS',
+      titulo: 'Conexión no segura',
+      mensaje: 'Abre esta página en HTTPS para poder usar la cámara.',
+      boton: 'Entendido'
+    });
+    return;
+  }
+  if (typeof Html5Qrcode !== 'function') {
+    mostrarModalScan({
+      tipo: 'error',
+      estado: 'ERROR',
+      titulo: 'Escáner no disponible',
+      mensaje: 'No se pudo cargar la librería de escaneo. Recarga la página.',
+      boton: 'Entendido'
+    });
+    return;
+  }
+  if (camaraActiva) {
+    setEstadoCamara('La cámara ya está activa.');
+    return;
+  }
+
+  if (!html5QrCode) html5QrCode = new Html5Qrcode('lector');
+
+  try {
+    setEstadoCamara('Iniciando cámara...');
+    await html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+      (decodedText) => { procesarEscaneo(decodedText); },
+      () => {}
+    );
+    camaraActiva = true;
+    pausado = false;
+    bloqueado = false;
+    setEstadoCamara('Cámara activa. Apunta al código QR.');
+  } catch (err) {
+    console.error('Error al iniciar cámara:', err);
+    camaraActiva = false;
+    setEstadoCamara('No se pudo iniciar la cámara.');
+    mostrarModalScan({
+      tipo: 'error',
+      estado: 'CÁMARA NO DISPONIBLE',
+      titulo: 'No se pudo abrir la cámara',
+      mensaje: 'Revisa los permisos del navegador y vuelve a intentarlo.',
+      boton: 'Entendido'
+    });
+  }
+}
+
+async function detenerCamara() {
+  try {
+    if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+  } catch (err) {
+    console.warn('Error al detener cámara:', err);
+  }
+  camaraActiva = false;
+  pausado = false;
+  bloqueado = false;
+  setEstadoCamara('Cámara detenida.');
+}
+
+btnIniciar.addEventListener('click', iniciarCamara);
+btnDetener.addEventListener('click', detenerCamara);
 
 /* -------------------- PWA (instalación) -------------------- */
 let deferredInstallPrompt = null;
@@ -238,50 +288,32 @@ const esStandalone = window.matchMedia('(display-mode: standalone)').matches || 
 function mostrarBotonInstalar() {
   if (btnInstalarApp && !esStandalone) btnInstalarApp.classList.remove('oculto');
 }
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   mostrarBotonInstalar();
 });
-
-if (esIOS && !esStandalone) {
-  mostrarBotonInstalar();
-}
-
-async function instalarApp() {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch (_) {}
-    deferredInstallPrompt = null;
-    if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
-    return;
-  }
-
-  if (esIOS) {
-    mostrarModalScan({
-      tipo: 'warn',
-      estado: 'Instalar en iPhone',
-      titulo: 'Agregar a pantalla de inicio',
-      datos: [],
-      mensaje: 'En iPhone: abre esta página en Safari, toca el botón Compartir (cuadro con flecha hacia arriba) y luego selecciona "Agregar a pantalla de inicio".',
-      boton: 'Entendido'
-    });
-    return;
-  }
-
-  mostrarToast('Usa el menú de tu navegador y selecciona "Instalar app" o "Agregar a pantalla de inicio".', 'info');
-}
-
-if (btnInstalarApp) {
-  btnInstalarApp.addEventListener('click', instalarApp);
-}
-
+if (esIOS && !esStandalone) mostrarBotonInstalar();
 window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
   if (btnInstalarApp) btnInstalarApp.classList.add('oculto');
   mostrarToast('Aplicación instalada correctamente.', 'ok');
 });
+if (btnInstalarApp) {
+  btnInstalarApp.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      btnInstalarApp.classList.add('oculto');
+      return;
+    }
+    if (esIOS) {
+      mostrarToast('En iPhone: toca Compartir y luego "Agregar a pantalla de inicio".', 'info');
+      return;
+    }
+    mostrarToast('Usa el menú del navegador: "Instalar app" o "Agregar a pantalla de inicio".', 'info');
+  });
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -290,292 +322,3 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
-
-/* -------------------- Modal QR invitado -------------------- */
-function abrirModalQR({ familia, pases, token }) {
-  if (!qrModalOverlay) return;
-  qrModalTitulo.textContent = `Familia ${familia || '—'}`;
-  qrModalSub.textContent = `${pases ?? 0} ${Number(pases) === 1 ? 'persona' : 'personas'} · Pase de acceso`;
-  qrModalToken.textContent = token || '';
-  qrModalCanvas.innerHTML = '';
-
-  if (!token) {
-    qrModalCanvas.innerHTML = '<p class="error-msg">Sin token QR.</p>';
-  } else if (typeof QRCode === 'function') {
-    new QRCode(qrModalCanvas, {
-      text: token,
-      width: 190,
-      height: 190,
-      colorDark: '#2c2320',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.H
-    });
-  } else {
-    qrModalCanvas.innerHTML = '<p class="error-msg">No se pudo cargar el QR.</p>';
-  }
-
-  qrModalOverlay.classList.add('visible');
-  qrModalOverlay.setAttribute('aria-hidden', 'false');
-}
-
-function cerrarModalQR() {
-  if (!qrModalOverlay) return;
-  qrModalOverlay.classList.remove('visible');
-  qrModalOverlay.setAttribute('aria-hidden', 'true');
-}
-
-if (qrModalCerrar) qrModalCerrar.addEventListener('click', cerrarModalQR);
-if (qrModalOverlay) {
-  qrModalOverlay.addEventListener('click', (e) => {
-    if (e.target === qrModalOverlay) cerrarModalQR();
-  });
-}
-
-/* -------------------- Cámara -------------------- */
-async function iniciarCamara() {
-  if (!window.isSecureContext && location.hostname !== 'localhost') {
-    mostrarModalScan({
-      tipo: 'warn',
-      estado: 'Conexión no segura',
-      titulo: 'Se requiere HTTPS',
-      datos: [],
-      mensaje: 'Abre esta página en HTTPS para poder usar la cámara del teléfono.',
-      boton: 'Entendido'
-    });
-    return;
-  }
-
-  if (!html5QrCode) {
-    html5QrCode = new Html5Qrcode('lector');
-  }
-
-  if (camaraActiva) {
-    setEstadoCamara('La cámara ya está activa.');
-    return;
-  }
-
-  try {
-    setEstadoCamara('Iniciando cámara...');
-    await html5QrCode.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1.0 },
-      (decodedText) => validarTokenQR(decodedText),
-      () => {}
-    );
-    camaraActiva = true;
-    setEstadoCamara('Cámara activa. Apunta al código QR.');
-  } catch (err) {
-    console.error(err);
-    camaraActiva = false;
-    setEstadoCamara('No se pudo iniciar la cámara.');
-    mostrarModalScan({
-      tipo: 'error',
-      estado: 'Cámara no disponible',
-      titulo: 'No se pudo abrir la cámara',
-      datos: [],
-      mensaje: 'Revisa los permisos del navegador y vuelve a intentarlo.',
-      boton: 'Entendido'
-    });
-  }
-}
-
-async function detenerCamara() {
-  try {
-    if (html5QrCode && html5QrCode.isScanning) {
-      await html5QrCode.stop();
-    }
-    camaraActiva = false;
-    setEstadoCamara('Cámara detenida.');
-  } catch (err) {
-    console.error(err);
-    camaraActiva = false;
-    setEstadoCamara('Cámara detenida.');
-  }
-}
-
-btnIniciar.addEventListener('click', iniciarCamara);
-btnDetener.addEventListener('click', detenerCamara);
-
-/* -------------------- Lista manual / PIN -------------------- */
-async function cargarListaManual() {
-  const { data, error } = await supabaseClient
-    .from('invitados')
-    .select('id, nombre_contacto, apellido_familia, pases_asignados, usado, fecha_uso, estado, token_qr')
-    .order('apellido_familia', { ascending: true });
-
-  if (error) {
-    console.error(error);
-    listaManual.innerHTML = '<p class="error-msg">No se pudo cargar la lista. Revisa la conexión.</p>';
-    return;
-  }
-  invitadosCache = data || [];
-  renderListaManual();
-}
-
-function renderListaManual() {
-  const q = normalizarTexto(buscarManual.value);
-  const filtrados = invitadosCache.filter(item => {
-    const nombre = `${item.apellido_familia || ''} ${item.nombre_contacto || ''}`;
-    return normalizarTexto(nombre).includes(q);
-  });
-
-  if (!filtrados.length) {
-    listaManual.innerHTML = '<p style="font-size:0.84rem;color:#777;padding:10px 0;">Sin coincidencias.</p>';
-    return;
-  }
-
-  listaManual.innerHTML = filtrados.map(item => {
-    const estado = (item.estado || (item.usado ? 'confirmado' : 'confirmado')).toLowerCase();
-    const esDeclinado = estado === 'declinado';
-    const yaIngreso = !!item.usado;
-    const token = item.token_qr || '';
-
-    let estadoHtml = '';
-    if (esDeclinado) {
-      estadoHtml = '<span class="badge badge-no">No asistirá</span>';
-    } else if (yaIngreso) {
-      estadoHtml = '<span class="badge badge-ok">Ingresó</span>';
-    } else {
-      estadoHtml = '<span class="badge badge-pend">Pendiente</span>';
-    }
-
-    const btnQR = (!esDeclinado && token)
-      ? `<button class="btn btn-secundario" style="width:auto;padding:6px 10px;margin:0;font-size:0.74rem;" data-accion="verqr" data-token="${escapeHtml(token)}" data-familia="${escapeHtml(item.apellido_familia || '')}" data-pases="${escapeHtml(item.pases_asignados ?? '')}">Ver QR</button>`
-      : '';
-
-    const btnIngreso = (!esDeclinado && !yaIngreso)
-      ? `<button class="btn" style="width:auto;padding:6px 10px;margin:0;font-size:0.74rem;" data-accion="autorizar" data-id="${escapeHtml(item.id)}" data-familia="${escapeHtml(item.apellido_familia || '')}" data-pases="${escapeHtml(item.pases_asignados ?? '')}">Ingresar</button>`
-      : '';
-
-    return `
-      <div class="fila-manual">
-        <div class="fila-info">
-          <span class="fila-nombre"><strong>Familia ${escapeHtml(item.apellido_familia || '—')}</strong></span>
-          <span class="fila-detalle">${escapeHtml(String(item.pases_asignados ?? 0))} ${Number(item.pases_asignados) === 1 ? 'persona' : 'personas'}</span>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-          ${estadoHtml}
-          ${btnQR}
-          ${btnIngreso}
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function abrirModalManual({ id, familia, pases }) {
-  const pin = document.getElementById('pinPuerta').value.trim();
-  if (!pin) {
-    mostrarModalScan({
-      tipo: 'warn',
-      estado: 'PIN requerido',
-      titulo: 'Falta el PIN',
-      datos: [],
-      mensaje: 'Ingresa el PIN de staff antes de autorizar un acceso manual.',
-      boton: 'Entendido'
-    });
-    return;
-  }
-
-  accionManualPendiente = { id, familia, pases, pin };
-  manualModalTexto.textContent = `Vas a autorizar el ingreso manual de la Familia ${familia} (${pases} ${Number(pases) === 1 ? 'persona' : 'personas'}).`;
-  manualNota.value = '';
-  manualModalOverlay.classList.add('visible');
-  manualModalOverlay.setAttribute('aria-hidden', 'false');
-  setTimeout(() => manualNota.focus(), 100);
-}
-
-function cerrarModalManual() {
-  manualModalOverlay.classList.remove('visible');
-  manualModalOverlay.setAttribute('aria-hidden', 'true');
-  accionManualPendiente = null;
-}
-
-async function confirmarAccesoManual() {
-  if (!accionManualPendiente) return;
-  const { id, pin } = accionManualPendiente;
-  const nota = manualNota.value.trim() || 'Ingreso manual en puerta';
-
-  manualModalConfirmar.disabled = true;
-  manualModalConfirmar.textContent = 'Autorizando...';
-
-  try {
-    const { data, error } = await supabaseClient.rpc('acceso_manual_pin', {
-      p_id: id,
-      p_pin: pin,
-      p_nota: nota
-    });
-
-    if (error) throw error;
-
-    cerrarModalManual();
-
-    if (data.ok) {
-      mostrarModalScan({
-        tipo: 'ok',
-        estado: 'Acceso manual autorizado',
-        titulo: 'Ingreso registrado',
-        datos: [
-          { label: 'Familia', value: `Familia ${data.familia || '—'}` },
-          { label: 'Personas', value: `${data.pases ?? '—'} ${Number(data.pases) === 1 ? 'persona' : 'personas'}` },
-          { label: 'Hora de registro', value: formatearFechaHora(new Date().toISOString()) }
-        ],
-        mensaje: 'El acceso manual se registró correctamente.',
-        boton: 'Listo'
-      });
-      await cargarListaManual();
-    } else {
-      mostrarModalScan({
-        tipo: 'error',
-        estado: 'No autorizado',
-        titulo: 'No se pudo autorizar',
-        datos: [],
-        mensaje: data.mensaje || 'No fue posible autorizar el acceso.',
-        boton: 'Entendido'
-      });
-    }
-  } catch (err) {
-    console.error(err);
-    cerrarModalManual();
-    mostrarModalScan({
-      tipo: 'error',
-      estado: 'Error',
-      titulo: 'Error al autorizar',
-      datos: [],
-      mensaje: 'Ocurrió un error al registrar el acceso manual. Verifica la conexión o el PIN.',
-      boton: 'Entendido'
-    });
-  } finally {
-    manualModalConfirmar.disabled = false;
-    manualModalConfirmar.textContent = 'Autorizar ingreso';
-  }
-}
-
-manualModalCancelar.addEventListener('click', cerrarModalManual);
-manualModalConfirmar.addEventListener('click', confirmarAccesoManual);
-manualModalOverlay.addEventListener('click', (e) => {
-  if (e.target === manualModalOverlay) cerrarModalManual();
-});
-
-listaManual.addEventListener('click', (e) => {
-  const btnQR = e.target.closest('[data-accion="verqr"]');
-  if (btnQR) {
-    abrirModalQR({
-      token: btnQR.getAttribute('data-token'),
-      familia: btnQR.getAttribute('data-familia'),
-      pases: btnQR.getAttribute('data-pases')
-    });
-    return;
-  }
-
-  const btn = e.target.closest('[data-accion="autorizar"]');
-  if (!btn) return;
-  abrirModalManual({
-    id: btn.getAttribute('data-id'),
-    familia: btn.getAttribute('data-familia'),
-    pases: btn.getAttribute('data-pases')
-  });
-});
-
-buscarManual.addEventListener('input', renderListaManual);
-cargarListaManual();
