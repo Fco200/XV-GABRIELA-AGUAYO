@@ -21,7 +21,7 @@ const scanModalBtn = document.getElementById('scanModalBtn');
 let html5QrCode = null;
 let camaraActiva = false;
 let pausado = false;
-let bloqueado = false;
+let procesandoEscaneo = false;
 
 function setEstadoCamara(texto) {
   if (estadoCamara) estadoCamara.textContent = texto;
@@ -122,8 +122,8 @@ async function reanudarEscaneo() {
 function cerrarModalScan() {
   scanModalOverlay.classList.remove('visible');
   scanModalOverlay.setAttribute('aria-hidden', 'true');
-  // Reactiva el escáner para el siguiente invitado
-  bloqueado = false;
+  // Reactiva el escáner para el siguiente invitado solo al cerrar el modal
+  procesandoEscaneo = false;
   reanudarEscaneo();
 }
 
@@ -134,10 +134,6 @@ scanModalOverlay.addEventListener('click', (e) => {
 
 /* -------------------- Validación atómica vía RPC -------------------- */
 async function procesarEscaneo(valorEscaneado) {
-  if (bloqueado) return;
-  bloqueado = true;
-  await pausarEscaneo();
-
   const token = extraerTokenQR(valorEscaneado);
 
   if (!token) {
@@ -199,15 +195,17 @@ async function procesarEscaneo(valorEscaneado) {
       return;
     }
 
-    // Respuesta normal de la RPC (OK / YA_USADO / INVALIDO)
-    const r = data || {};
-    const motivo = r.motivo || (r.ok ? 'OK' : 'INVALIDO');
-    const nombre = r.apellido_familia || '—';
-    const tipo = r.tipo === 'amigo' ? 'Amigo' : 'Familia';
-    const pases = r.pases_asignados ?? '—';
+    // Respuesta normal de la RPC (RETURNS TABLE => puede venir como arreglo)
+    const row = Array.isArray(data) ? data[0] : data;
+    console.log('Respuesta RPC registrar_entrada_qr:', data, 'Fila normalizada:', row);
+
+    const motivo = row?.motivo || (row?.ok ? 'OK' : 'INVALIDO');
+    const nombre = row?.apellido_familia || '—';
+    const tipo = row?.tipo === 'amigo' ? 'Amigo' : 'Familia';
+    const pases = row?.pases_asignados ?? '—';
     const textoPases = `${pases} ${Number(pases) === 1 ? 'persona' : 'personas'}`;
 
-    if (motivo === 'OK' || r.ok === true) {
+    if (row?.ok === true || motivo === 'OK') {
       mostrarModalScan({
         tipo: 'ok',
         estado: 'ACCESO PERMITIDO',
@@ -216,7 +214,7 @@ async function procesarEscaneo(valorEscaneado) {
           { label: 'Nombre', value: nombre },
           { label: 'Tipo', value: tipo },
           { label: 'Pases asignados', value: textoPases },
-          { label: 'Registrado a las', value: formatearFechaHora(r.fecha_uso || new Date().toISOString()) }
+          { label: 'Registrado a las', value: formatearFechaHora(row?.fecha_uso || new Date().toISOString()) }
         ],
         mensaje: 'Pase registrado correctamente. Pueden pasar.',
         boton: 'Listo / Escanear siguiente'
@@ -233,7 +231,7 @@ async function procesarEscaneo(valorEscaneado) {
           { label: 'Nombre', value: nombre },
           { label: 'Tipo', value: tipo },
           { label: 'Pases asignados', value: textoPases },
-          { label: 'Fecha de uso original', value: formatearFechaHora(r.fecha_uso) }
+          { label: 'Fecha de uso original', value: formatearFechaHora(row?.fecha_uso) }
         ],
         mensaje: 'Este código QR ya fue utilizado y no puede volver a ingresar.',
         boton: 'Entendido / Siguiente'
@@ -312,12 +310,25 @@ async function iniciarCamara() {
     await html5QrCode.start(
       { facingMode: 'environment' },
       { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
-      (decodedText) => { procesarEscaneo(decodedText); },
+      async (decodedText) => {
+        if (procesandoEscaneo) return;
+        procesandoEscaneo = true;
+        // Pausar el escáner ANTES de llamar a Supabase para evitar doble lectura
+        try {
+          if (html5QrCode && camaraActiva && !pausado && typeof html5QrCode.pause === 'function') {
+            html5QrCode.pause(true);
+            pausado = true;
+          }
+        } catch (errPausa) {
+          console.warn('No se pudo pausar el escáner antes de validar:', errPausa);
+        }
+        await procesarEscaneo(decodedText);
+      },
       () => {}
     );
     camaraActiva = true;
     pausado = false;
-    bloqueado = false;
+    procesandoEscaneo = false;
     setEstadoCamara('Cámara activa. Apunta al código QR.');
   } catch (err) {
     console.error('Error al iniciar cámara:', err);
@@ -341,7 +352,7 @@ async function detenerCamara() {
   }
   camaraActiva = false;
   pausado = false;
-  bloqueado = false;
+  procesandoEscaneo = false;
   setEstadoCamara('Cámara detenida.');
 }
 
