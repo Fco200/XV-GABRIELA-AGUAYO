@@ -122,7 +122,14 @@ async function generarPase(e) {
       .select()
       .single();
 
-    if (error) throw error;
+    // Error de Supabase (RLS, esquema, conexión con la BD, etc.)
+    if (error) {
+      console.error('Error de Supabase al generar pase:', error);
+      const detalle = error.message ? ` Detalle: ${error.message}` : '';
+      mostrarError(`No se pudo guardar el pase en la base de datos.${detalle}`);
+      mostrarToast('Error de Supabase al guardar el pase.', 'error');
+      return;
+    }
 
     const enlace = construirEnlaceBoleto(data.token_qr);
     paseActual = { ...data, enlace };
@@ -130,9 +137,11 @@ async function generarPase(e) {
     await mostrarResultado(paseActual, enlace);
     mostrarToast('Pase generado correctamente.', 'ok');
   } catch (err) {
-    console.error('Error al generar pase:', err);
-    mostrarError('No se pudo guardar el pase. Revisa tu conexión o los permisos de Supabase e intenta de nuevo.');
-    mostrarToast('No se pudo generar el pase.', 'error');
+    // Error de JavaScript / ejecución (función no definida, DOM, etc.)
+    console.error('Error de JS al generar pase:', err);
+    const detalle = err?.message ? ` Detalle: ${err.message}` : '';
+    mostrarError(`Ocurrió un error al generar el pase.${detalle}`);
+    mostrarToast('Error interno al generar el pase.', 'error');
   } finally {
     setCargando(false);
   }
