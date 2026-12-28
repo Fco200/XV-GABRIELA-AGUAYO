@@ -134,6 +134,30 @@
       padding: 9px 14px;
       font-size: 0.8rem;
     }
+    .select-tanda { flex: 0 1 240px; min-width: 200px; cursor: pointer; }
+    .resumen-tanda {
+      margin: -2px 0 10px;
+      font-size: 0.76rem;
+      color: #6f7f90;
+      min-height: 1.1em;
+    }
+    tr.fila-enviada td { background: #f3fbf6; }
+    .badge-enviado {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dcefe4;
+      color: #1f5f3a;
+      font-size: 0.64rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .btn-tabla--enviado {
+      border-color: #8ecba7 !important;
+      background: #dcefe4 !important;
+      color: #1f5f3a !important;
+    }
     .tabla-wrap {
       overflow-x: auto;
       background: #fff;
@@ -298,7 +322,12 @@
         <button type="button" class="btn-filtro" data-filtro="ingresados">Ingresados</button>
         <button type="button" class="btn-filtro" data-filtro="sin-pase">Sin pase</button>
       </div>
+      <select id="filtroTanda" class="buscador select-tanda" aria-label="Filtrar por tanda">
+        <option value="todas">Todas las tandas</option>
+      </select>
+      <button id="btnReiniciarMarcas" class="btn btn-secundario btn-accion" type="button" title="Borra las marcas locales de envío por WhatsApp">Reiniciar marcas de envío</button>
     </div>
+    <p id="resumenTanda" class="resumen-tanda" aria-live="polite"></p>
 
     <!-- Tabla -->
     <div class="tabla-wrap">

@@ -2,20 +2,61 @@
    PANEL DE ADMINISTRACIÓN (admin.html)
    Consulta public.invitados, muestra métricas/filtros y permite gestionar
    pases (borrar pase, generar nuevo QR, borrar invitado) y exportar CSV.
+   Incluye envío por tandas de 20 por WhatsApp con marca local de "Enviado".
    ========================================================================== */
 
 const cuerpoTabla = document.getElementById('cuerpoTabla');
 const buscador = document.getElementById('buscador');
 const botonesFiltro = Array.from(document.querySelectorAll('.btn-filtro'));
+const filtroTanda = document.getElementById('filtroTanda');
+const resumenTanda = document.getElementById('resumenTanda');
+const btnReiniciarMarcas = document.getElementById('btnReiniciarMarcas');
 const modalConfirmOverlay = document.getElementById('modalConfirmOverlay');
 const confirmTitulo = document.getElementById('confirmTitulo');
 const confirmTexto = document.getElementById('confirmTexto');
 const confirmAceptar = document.getElementById('confirmAceptar');
 const confirmCancelar = document.getElementById('confirmCancelar');
 
+const TAMANO_TANDA = 20;
+const STORAGE_ENVIOS_KEY = 'xv_whatsapp_enviados';
+
 let registros = [];
 let filtroActual = 'todos';
+let tandaSeleccionada = 'todas';
 let resolverConfirmacion = null;
+
+/* -------------------- Marcas de envío (localStorage, sin tocar BD) -------------------- */
+function leerMarcasEnvio() {
+  try {
+    const raw = localStorage.getItem(STORAGE_ENVIOS_KEY);
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function guardarMarcasEnvio(marcas) {
+  localStorage.setItem(STORAGE_ENVIOS_KEY, JSON.stringify(marcas));
+}
+
+function estaEnviado(id) {
+  if (!id) return false;
+  const marcas = leerMarcasEnvio();
+  return marcas[id] === true;
+}
+
+function marcarComoEnviado(id) {
+  if (!id) return;
+  const marcas = leerMarcasEnvio();
+  marcas[id] = true;
+  guardarMarcasEnvio(marcas);
+}
+
+function reiniciarMarcasEnvio() {
+  localStorage.removeItem(STORAGE_ENVIOS_KEY);
+}
 
 /* -------------------- PWA (instalación) -------------------- */
 let deferredInstallPrompt = null;
@@ -107,6 +148,60 @@ function claseEstado(r) {
   return 'badge-pendiente';
 }
 
+/** Lista base para tandas: solo invitados con token_qr, en el orden cargado. */
+function registrosConPase() {
+  return registros.filter((r) => !!r.token_qr);
+}
+
+function obtenerTandas() {
+  const conPase = registrosConPase();
+  const tandas = [];
+  for (let i = 0; i < conPase.length; i += TAMANO_TANDA) {
+    const bloque = conPase.slice(i, i + TAMANO_TANDA);
+    const inicio = i + 1;
+    const fin = i + bloque.length;
+    tandas.push({
+      valor: String(tandas.length + 1),
+      etiqueta: `Tanda ${tandas.length + 1} (${inicio}-${fin})`,
+      ids: new Set(bloque.map((r) => r.id))
+    });
+  }
+  return tandas;
+}
+
+function poblarSelectorTandas() {
+  const tandas = obtenerTandas();
+  const valorPrevio = tandaSeleccionada;
+  filtroTanda.innerHTML = '<option value="todas">Todas las tandas</option>' +
+    tandas.map((t) => `<option value="${t.valor}">${escapeHtml(t.etiqueta)}</option>`).join('');
+
+  const existe = valorPrevio === 'todas' || tandas.some((t) => t.valor === valorPrevio);
+  tandaSeleccionada = existe ? valorPrevio : 'todas';
+  filtroTanda.value = tandaSeleccionada;
+  actualizarResumenTanda(tandas);
+}
+
+function actualizarResumenTanda(tandas = obtenerTandas()) {
+  const conPase = registrosConPase();
+  const marcas = leerMarcasEnvio();
+  const enviadosTotal = conPase.filter((r) => marcas[r.id] === true).length;
+
+  if (tandaSeleccionada === 'todas') {
+    resumenTanda.textContent = conPase.length
+      ? `Envío por tandas de ${TAMANO_TANDA}: ${conPase.length} invitado(s) con enlace · ${enviadosTotal} marcado(s) como enviado(s).`
+      : 'No hay invitados con pase para enviar.';
+    return;
+  }
+
+  const tanda = tandas.find((t) => t.valor === tandaSeleccionada);
+  if (!tanda) {
+    resumenTanda.textContent = '';
+    return;
+  }
+  const enviadosTanda = Array.from(tanda.ids).filter((id) => marcas[id] === true).length;
+  resumenTanda.textContent = `${tanda.etiqueta}: ${tanda.ids.size} invitado(s) · ${enviadosTanda} enviado(s) · ${Math.max(0, tanda.ids.size - enviadosTanda)} pendiente(s).`;
+}
+
 async function cargarPanel() {
   const { data, error } = await supabaseClient
     .from('invitados')
@@ -122,6 +217,7 @@ async function cargarPanel() {
 
   registros = data || [];
   actualizarMetricas();
+  poblarSelectorTandas();
   renderTabla();
 }
 
@@ -141,14 +237,20 @@ function actualizarMetricas() {
 
 function renderTabla() {
   const q = buscador.value.trim().toLowerCase();
+  const tandas = obtenerTandas();
+  const tandaActiva = tandas.find((t) => t.valor === tandaSeleccionada) || null;
+
   const lista = registros.filter((r) => {
     const coincideNombre = (r.apellido_familia || '').toLowerCase().includes(q);
     const coincideFiltro = filtroActual === 'todos' || estadoDeRegistro(r) === filtroActual;
-    return coincideNombre && coincideFiltro;
+    const coincideTanda = tandaSeleccionada === 'todas' || (tandaActiva ? tandaActiva.ids.has(r.id) : true);
+    return coincideNombre && coincideFiltro && coincideTanda;
   });
 
+  actualizarResumenTanda(tandas);
+
   if (!lista.length) {
-    cuerpoTabla.innerHTML = '<tr><td class="tabla-vacia" colspan="6">No hay invitados que coincidan con la búsqueda.</td></tr>';
+    cuerpoTabla.innerHTML = '<tr><td class="tabla-vacia" colspan="6">No hay invitados que coincidan con la búsqueda/filtros.</td></tr>';
     return;
   }
 
@@ -161,14 +263,19 @@ function renderTabla() {
     const telefono = escapeHtml(r.telefono || '—');
     const enlace = construirEnlaceBoleto(r.token_qr);
     const tienePase = !!r.token_qr;
+    const enviado = estaEnviado(r.id);
     const fechaUsoHtml = (r.usado === true || r.estado === 'ingresado') && r.fecha_uso
       ? `<span class="fecha-uso">${escapeHtml(formatearFechaHora(r.fecha_uso))}</span>`
       : '';
 
+    const btnWhatsApp = tienePase
+      ? `<button type="button" class="btn-tabla btn-tabla--wa ${enviado ? 'btn-tabla--enviado' : ''}" data-accion="whatsapp" data-id="${id}" title="${enviado ? 'Marcado como enviado' : 'Abrir WhatsApp'}">${enviado ? '✓ Enviado' : 'WhatsApp'}</button>`
+      : `<button type="button" class="btn-tabla btn-tabla--wa" disabled title="Sin pase asignado">WhatsApp</button>`;
+
     return `
-      <tr>
+      <tr class="${enviado ? 'fila-enviada' : ''}">
         <td><span class="badge ${badgeTipo}">${tipo}</span></td>
-        <td><strong>${nombre}</strong></td>
+        <td><strong>${nombre}</strong>${enviado ? '<span class="badge-enviado">Enviado</span>' : ''}</td>
         <td>${pases}</td>
         <td>${telefono}</td>
         <td>
@@ -177,7 +284,7 @@ function renderTabla() {
         </td>
         <td class="celda-acciones">
           <button type="button" class="btn-tabla" data-accion="copiar" data-id="${id}" ${tienePase ? '' : 'disabled title="Sin pase asignado"'}>Copiar enlace</button>
-          <button type="button" class="btn-tabla btn-tabla--wa" data-accion="whatsapp" data-id="${id}" ${tienePase ? '' : 'disabled title="Sin pase asignado"'}>WhatsApp</button>
+          ${btnWhatsApp}
           ${tienePase
             ? `<a class="btn-tabla" href="${escapeHtml(enlace)}" target="_blank" rel="noopener noreferrer">Ver boleto</a>`
             : `<button type="button" class="btn-tabla" disabled title="Sin pase asignado">Ver boleto</button>`
@@ -214,13 +321,20 @@ async function copiarEnlace(id) {
 function enviarWhatsApp(id) {
   const r = obtenerPorId(id);
   if (!r?.token_qr) return;
+
+  const enlace = construirEnlaceBoleto(r.token_qr);
   abrirWhatsApp({
     telefono: r.telefono,
     nombre: r.apellido_familia,
     tipo: r.tipo,
     pases: r.pases_asignados,
-    enlace: construirEnlaceBoleto(r.token_qr)
+    enlace
   });
+
+  // Marcar visualmente como "Enviado" (solo localStorage, no BD)
+  marcarComoEnviado(r.id);
+  renderTabla();
+  mostrarToast(`"${r.apellido_familia}" marcado como enviado.`, 'ok');
 }
 
 async function borrarPase(id) {
@@ -308,6 +422,13 @@ async function borrarInvitado(id) {
     return;
   }
 
+  // Si se elimina, también limpiamos su marca local para no acumular basura
+  const marcas = leerMarcasEnvio();
+  if (marcas[id]) {
+    delete marcas[id];
+    guardarMarcasEnvio(marcas);
+  }
+
   mostrarToast(`Invitado ${r.apellido_familia} eliminado.`, 'ok');
   await cargarPanel();
 }
@@ -325,7 +446,7 @@ cuerpoTabla.addEventListener('click', (e) => {
   }
 });
 
-/* -------------------- Filtros, búsqueda y CSV -------------------- */
+/* -------------------- Filtros, búsqueda, tandas y CSV -------------------- */
 botonesFiltro.forEach((btn) => {
   btn.addEventListener('click', () => {
     filtroActual = btn.getAttribute('data-filtro');
@@ -334,6 +455,24 @@ botonesFiltro.forEach((btn) => {
   });
 });
 buscador.addEventListener('input', renderTabla);
+filtroTanda.addEventListener('change', () => {
+  tandaSeleccionada = filtroTanda.value;
+  renderTabla();
+});
+
+btnReiniciarMarcas.addEventListener('click', async () => {
+  const ok = await pedirConfirmacion({
+    titulo: 'Reiniciar marcas de envío',
+    texto: 'Se quitarán las marcas locales de "Enviado" en este navegador. No se borra ningún invitado ni ningún pase.',
+    textoAceptar: 'Sí, reiniciar',
+    peligro: false
+  });
+  if (!ok) return;
+  reiniciarMarcasEnvio();
+  renderTabla();
+  mostrarToast('Marcas de envío reiniciadas.', 'ok');
+});
+
 document.getElementById('btnRefrescar').addEventListener('click', cargarPanel);
 
 document.getElementById('btnCsv').addEventListener('click', () => {
