@@ -56,7 +56,7 @@ function construirEnlaceBoleto(token) {
 
 /** Mensaje corto y directo para WhatsApp. */
 function mensajeWhatsApp({ nombre, enlace }) {
-  return `Hola ${nombre}, este es tu enlace para tu boleto con código QR: ${enlace}`;
+  return `Hola, ${nombre}, te mando tu enlace de código de acceso: ${enlace}\n\n¡Gracias, te esperamos!`;
 }
 
 /**

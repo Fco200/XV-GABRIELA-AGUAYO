@@ -176,6 +176,19 @@ async function procesarEscaneo(valorEscaneado) {
         code: error.code,
         hint: error.hint
       });
+
+      // Conflicto de sobrecarga en Supabase: existen 2 funciones con mismo nombre/param
+      if (error.code === 'PGRST203') {
+        mostrarModalScan({
+          tipo: 'error',
+          estado: 'ERROR DE CONFIGURACIÓN RPC',
+          titulo: 'Conflicto en la función RPC',
+          mensaje: 'Hay dos funciones registrar_entrada_qr (text y uuid). En Supabase SQL Editor elimina la duplicada (deja solo p_token TEXT): DROP FUNCTION IF EXISTS public.registrar_entrada_qr(p_token uuid);',
+          boton: 'Entendido'
+        });
+        return;
+      }
+
       mostrarModalScan({
         tipo: 'error',
         estado: 'ERROR DE RED / RPC',
