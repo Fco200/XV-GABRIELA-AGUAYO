@@ -222,10 +222,13 @@ async function cargarPanel() {
 }
 
 function actualizarMetricas() {
+  const sumarPases = (lista) => lista.reduce((acc, r) => acc + (Number(r.pases_asignados) || 0), 0);
   const totalInvitados = registros.length;
-  const totalPases = registros.reduce((acc, r) => acc + (Number(r.pases_asignados) || 0), 0);
-  const ingresados = registros.filter((r) => estadoDeRegistro(r) === 'ingresado').length;
-  const pendientes = registros.filter((r) => estadoDeRegistro(r) === 'pendiente').length;
+  const totalPases = sumarPases(registros);
+  // Ingresados y pendientes se cuentan en PASES (una familia de 4 que escanea
+  // su QR suma 4 ingresados, no 1), coherente con "Total pases".
+  const ingresados = sumarPases(registros.filter((r) => estadoDeRegistro(r) === 'ingresado'));
+  const pendientes = sumarPases(registros.filter((r) => estadoDeRegistro(r) === 'pendiente'));
   const sinPase = registros.filter((r) => estadoDeRegistro(r) === 'sin-pase').length;
 
   document.getElementById('mTotalInvitados').textContent = totalInvitados;
