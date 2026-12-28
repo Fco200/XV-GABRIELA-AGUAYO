@@ -31,16 +31,25 @@ function setEstadoCamara(texto) {
 function extraerTokenQR(valor) {
   const texto = String(valor || '').trim();
   if (!texto) return '';
+
+  // Si es una URL completa, extraer ?token=...
   try {
     if (/^https?:\/\//i.test(texto)) {
-      return (new URL(texto).searchParams.get('token') || '').trim();
+      const tokenDesdeUrl = new URL(texto).searchParams.get('token');
+      return (tokenDesdeUrl || '').trim();
     }
-  } catch (_) {}
+  } catch (_) {
+    // Si la URL viene malformada, intentamos extraer token manualmente abajo.
+  }
+
+  // Si viene como texto con query param (sin esquema completo)
   const coincide = texto.match(/[?&]token=([^&#\s]+)/i);
   if (coincide) {
-    try { return decodeURIComponent(coincide[1]).trim(); } catch (_) { return coincide[1].trim(); }
+    try { return decodeURIComponent(coincide[1]).trim(); } catch (_) { return String(coincide[1] || '').trim(); }
   }
-  return texto; // token_qr directo
+
+  // Token directo (UUID)
+  return texto.trim();
 }
 
 /** Iconos SVG del modal según resultado. */
@@ -142,11 +151,42 @@ async function procesarEscaneo(valorEscaneado) {
     return;
   }
 
+  // Asegurar que el cliente Supabase esté inicializado antes de escanear
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof supabaseClient.rpc !== 'function') {
+    console.error('Cliente Supabase no inicializado. Revisa js/config.js y la carga del CDN de Supabase.');
+    mostrarModalScan({
+      tipo: 'error',
+      estado: 'ERROR DE CONFIGURACIÓN',
+      titulo: 'Supabase no está listo',
+      mensaje: 'El cliente de Supabase no se inicializó. Recarga la página y verifica la configuración.',
+      boton: 'Reintentar'
+    });
+    return;
+  }
+
   try {
     // ÚNICA consulta: función RPC atómica de un solo uso
     const { data, error } = await supabaseClient.rpc('registrar_entrada_qr', { p_token: token });
-    if (error) throw error;
 
+    // Fallo real de red / RPC / permisos / función inexistente
+    if (error) {
+      console.error('Error RPC registrar_entrada_qr:', {
+        message: error.message,
+        details: error.details,
+        code: error.code,
+        hint: error.hint
+      });
+      mostrarModalScan({
+        tipo: 'error',
+        estado: 'ERROR DE RED / RPC',
+        titulo: 'No se pudo validar el QR',
+        mensaje: `Fallo real al consultar la base de datos (RPC/red). ${error.message ? 'Detalle: ' + error.message : 'Verifica la conexión e inténtalo de nuevo.'}`,
+        boton: 'Reintentar'
+      });
+      return;
+    }
+
+    // Respuesta normal de la RPC (OK / YA_USADO / INVALIDO)
     const r = data || {};
     const motivo = r.motivo || (r.ok ? 'OK' : 'INVALIDO');
     const nombre = r.apellido_familia || '—';
@@ -188,7 +228,7 @@ async function procesarEscaneo(valorEscaneado) {
       return;
     }
 
-    // INVALIDO (o cualquier otro motivo no reconocido)
+    // INVALIDO (respuesta de la RPC, no un fallo de red)
     mostrarModalScan({
       tipo: 'warn',
       estado: 'ACCESO DENEGADO · INVALIDO',
@@ -198,13 +238,18 @@ async function procesarEscaneo(valorEscaneado) {
       boton: 'Entendido / Siguiente'
     });
   } catch (err) {
-    console.error('Error en registrar_entrada_qr:', err);
+    // Excepción inesperada de JS/red (no una respuesta INVALIDO/YA_USADO de la RPC)
+    console.error('Error inesperado al validar QR:', {
+      message: err?.message,
+      details: err?.details,
+      code: err?.code,
+      error: err
+    });
     mostrarModalScan({
       tipo: 'error',
-      estado: 'ERROR DE CONEXIÓN',
+      estado: 'ERROR DE RED / RPC',
       titulo: 'No se pudo validar',
-      datos: [],
-      mensaje: 'No se pudo consultar la base de datos. Verifica la conexión e intenta de nuevo.',
+      mensaje: `Ocurrió un fallo real de conexión o ejecución. ${err?.message ? 'Detalle: ' + err.message : 'Intenta de nuevo.'}`,
       boton: 'Reintentar'
     });
   }
@@ -212,6 +257,16 @@ async function procesarEscaneo(valorEscaneado) {
 
 /* -------------------- Cámara / html5-qrcode -------------------- */
 async function iniciarCamara() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+    mostrarModalScan({
+      tipo: 'error',
+      estado: 'ERROR DE CONFIGURACIÓN',
+      titulo: 'Supabase no está listo',
+      mensaje: 'El cliente de Supabase no se inicializó. Recarga la página y verifica la configuración.',
+      boton: 'Entendido'
+    });
+    return;
+  }
   if (!window.isSecureContext && location.hostname !== 'localhost') {
     mostrarModalScan({
       tipo: 'warn',

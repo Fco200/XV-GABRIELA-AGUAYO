@@ -54,26 +54,9 @@ function construirEnlaceBoleto(token) {
   return `${base}/${archivo}?token=${encodeURIComponent(token)}`;
 }
 
-/** Mensaje elegante prearmado para WhatsApp. */
-function mensajeWhatsApp({ nombre, tipo, pases, enlace }) {
-  const saludo = etiquetaTipo(tipo);
-  const lineas = [
-    `¡Hola, ${nombre}! 💙✨`,
-    '',
-    `Con mucha alegría te compartimos el pase digital para celebrar los XV Años de ${typeof EVENTO_NOMBRE !== 'undefined' ? EVENTO_NOMBRE : 'Gabriela Aguayo'}.`,
-    '',
-    `🎟️ ${saludo}: ${nombre}`,
-    `👥 ${textoPases(pases)}`,
-    `📅 ${typeof EVENTO_FECHA_TEXTO !== 'undefined' ? EVENTO_FECHA_TEXTO : '16 de enero del 2027'} · ${typeof EVENTO_HORA !== 'undefined' ? EVENTO_HORA : '9:00 PM'}`,
-    `📍 ${typeof EVENTO_LUGAR !== 'undefined' ? EVENTO_LUGAR : 'Salón Eventos Mayer'}`,
-    '',
-    `Tu boleto con código QR: ${enlace}`,
-    '',
-    '⚠️ Este código QR es de un solo uso y es tu único pase de acceso. No lo compartas con nadie y preséntalo en recepción junto con tu número de pases.',
-    '',
-    '¡Te esperamos para hacer de este día algo inolvidable! 🤍'
-  ];
-  return lineas.join('\n');
+/** Mensaje corto y directo para WhatsApp. */
+function mensajeWhatsApp({ nombre, enlace }) {
+  return `Hola ${nombre}, este es tu enlace para tu boleto con código QR: ${enlace}`;
 }
 
 /**
